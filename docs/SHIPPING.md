@@ -10,7 +10,7 @@ stays in `data/`.
 | Item | Why it is safe to ship | Notes |
 |---|---|---|
 | Rust/React executable, UI, icons | our code and art | — |
-| Preset calibration boxes (`src-tauri/presets/*.json`) | measured **geometry** only | Every preset has `expGlyphs = levelGlyphs = mapGlyphs = 0`, no maps/identities. Shipped files: **1366×768 and 1920×1080 at Default, Ideal and Filtered**; every other size derives its boxes from 1366×768 on the 1x picture. See [PRESETS.md](PRESETS.md). |
+| Preset calibration boxes (`src-tauri/presets/*.json`) | measured **geometry** only | Every preset has `expGlyphs = levelGlyphs = mapGlyphs = 0`, no maps/identities. Shipped files: **1366×768 at Default, Ideal and Filtered**; every other size derives its boxes from 1366×768 on the 1x picture. See [PRESETS.md](PRESETS.md). |
 | EXP table | game **numbers**, not art | `exp_table.rs` / `expTable.ts`; 1–49 confirmed, 50–89 estimated and labelled, 90–100 anchored. |
 | Detection constants and rate math | our logic | minimap panel colour/proportions, ROI rules, rate windows. |
 | Job-name vocabulary (`jobs::JOB_NAMES`) | a closed set of **class labels**, not client content | 5 trees + 10 second jobs + 10 reserved third jobs; no art, no per-client strings. See D33 for why this one list ships while the map table does not. |
@@ -41,9 +41,9 @@ invents a table name.
 
 | Asset | Used for | Why not shipped |
 |---|---|---|
-| **Arial Regular 12 px** (1-bit GDI) | character name / job (1366×768 UI sizes; 1920×1080 Ideal) | Proprietary system font; loaded from Windows at runtime, never bundled. The 1920×1080 Default/Filtered alphabets are anti-aliased and use the same Arial face plus a Windows OCR fallback for the name/job. 1920×1200 has no preset and is not auto-supported. |
+| **Arial Regular 12 px** (1-bit GDI) | character name / job (every size, read on the 1x picture) | Proprietary system font; loaded from Windows at runtime, never bundled. |
 | **Arial Bold** (anti-aliased GDI, rendered at 12–24 px) | map / street label rendering for the name-table match | Same. |
-| `Windows.Media.Ocr` (English) | map/street label and identity fallback on renderings the bitmap/font readers cannot reproduce | OS component; no model is shipped and no language pack is installed by the app. If English OCR is unavailable, the readers fall back to the table/fingerprint/unknown path. |
+| `Windows.Media.Ocr` (English) | map/street label | OS component; no model is shipped and no language pack is installed by the app. If English OCR is unavailable, the readers fall back to the table/fingerprint/unknown path. |
 | WGC / hotkey / shell APIs | capture, hotkeys, folder picker | OS. |
 
 If Arial is unavailable, font seeding fails gracefully to the taught
@@ -109,10 +109,9 @@ miss from the wrong branch.
 - Seeded atlases live in the player's profile under `data/`.
 - Clean-start proof: with no profiles, atlases or preset overrides, the shipped
   presets (boxes only) + `_Canvas_000.wz` + `String_000.wz` + Windows Arial (and
-  `Windows.Media.Ocr` for the anti-aliased 1920 Default/Filtered name/job and map
-  label) read the saved frames exactly (level, EXP, name, job, map, street):
-  1366×768 and 1920×1080 in all three UI sizes. No local override is needed for a
-  known size.
+  `Windows.Media.Ocr` for the map label) read the saved frames exactly (level,
+  EXP, name, job, map, street) at every size and UI size in the corpus. No local
+  override is needed for a known size.
 
 ## Recommendations / open decisions
 

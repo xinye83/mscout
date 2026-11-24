@@ -224,9 +224,9 @@ fn shipped(client_w: u32, client_h: u32, ui_mode: UiMode) -> Option<Profile> {
 /// The 1x picture the readers see ([`crate::native::prepare`]) puts the HUD
 /// bar centred on its bottom edge at every size, so the 1366x768 boxes, moved
 /// with the bar, fit any picture: a 1228x768 Default picture at 1920x1200, a
-/// 1280x720 Ideal one at 2560x1440, or a 1920x1200 Ideal client. The
-/// derivation reproduces the measured 1920x1080 Ideal preset to within its
-/// padding.
+/// 1280x720 Ideal one at 2560x1440, or a 1920x1200 Ideal client. 1920x1080
+/// shipped measured files until 0.11.0; the derivation reproduced them to
+/// within their padding, so they were dropped.
 fn derived(width: u32, height: u32, ui_mode: UiMode) -> Option<Profile> {
     if width < BAR_WIDTH || height < BAR_ROWS {
         return None;
@@ -490,11 +490,10 @@ mod tests {
             );
         }
 
-        // 1920x1080 ships all three UI modes from 0.6.0. Ideal has its own
-        // geometry; Default and Filtered share the measured set.
+        // 1920x1080 derives like any other size, with name/job boxes.
         for mode in UiMode::ALL {
             let profile = for_size(1920, 1080, mode)
-                .unwrap_or_else(|| panic!("1920x1080 preset for {mode:?}"));
+                .unwrap_or_else(|| panic!("1920x1080 derived preset for {mode:?}"));
             assert!(
                 profile.is_calibrated(),
                 "1920x1080 {mode:?} has no usable boxes"

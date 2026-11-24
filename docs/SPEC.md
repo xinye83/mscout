@@ -293,8 +293,7 @@ item in [ROADMAP.md](ROADMAP.md).
   A one-line label has no street; an ambiguous `<N>` suffix stays `unknown`;
   without exact OCR the whole-line fallback can confuse Roman-numeral siblings.
 - **Windows dependencies:** Arial for name/job and label rendering,
-  `Windows.Media.Ocr` for the Default/Filtered name/job and map label. Neither is
-  bundled.
+  `Windows.Media.Ocr` for the map label. Neither is bundled.
 - **History ranges are presets only** (1, 7 and 30 days).
 - **`window-error.log`** is still written when history-window creation fails.
 - **Dev build expects Vite.** A direct `cargo run` needs `npm run dev` running.

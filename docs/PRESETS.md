@@ -24,11 +24,9 @@ geometry, and the three fixture directories `1366x768`, `1366x768@filtered` and
 `1366x768@ideal` under `src-tauri/testdata/` read every minimap state at
 confidence 1.0 with the shipped boxes.
 
-**1920×1080 is verified in all three UI sizes.** Ideal keeps its own geometry;
-Default and Filtered share the measured HUD boxes and are read with the
-saturation-aware level key, per-line Arial seeding plus Windows OCR fallback for
-the Filtered name/job, and OCR + client-table suffix matching for the minimap
-label. All six 1920×1080 pair/state combinations pass the client-tier corpus.
+**1920×1080 is verified in all three UI sizes.** It shipped measured files
+until 0.11.0; it now derives from 1366×768 like every other size, and all six
+1920×1080 pair/state combinations still pass the client-tier corpus.
 
 **Every other size derives its boxes.** Frames are read as the game's 1x
 picture (`native.rs`), where the HUD bar sits centred on the bottom edge at

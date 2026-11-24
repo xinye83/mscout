@@ -54,12 +54,12 @@ in [DECISIONS.md](DECISIONS.md). Remove an item when it ships.
 
 Unscheduled, deferred or out of scope for now.
 
-- [ ] **Retire the client-size reader machinery.** Every UI Size now reads the
-  1x picture, so the scaled glyph variants (`scale_variants`), live rendering
-  learning (`learn_rendering`), the near-tie settle (`settle_in_place`), the
-  Default/Filtered seeded atlases, the 1920×1080 Default/Filtered presets and
-  the Windows OCR name/job fusion no longer serve a live read. Remove them,
-  checking the corpus and the digit sweep still pass.
+- [ ] **Retire the rest of the client-size reader machinery.** The near-tie
+  settle, the Windows OCR name/job fusion and the 1920×1080 preset files are
+  gone. Still in place: the ±1 width glyph variants (`scale_variants`), which
+  the 1x picture still leans on, and live rendering learning
+  (`learn_rendering`), which still adds glyphs in the accuracy run. Remove each
+  only once the corpus shows it never fires.
 - [ ] **Fewer teach flows.** With exact 1x reading the name/job and map teach
   steps in Calibration should rarely be needed; keep them as overrides, and
   drop the ones the corpus shows are never used.

@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   clipped. It now covers the whole readout field after `EXP.`, starting below
   the bevel at the field's corner. Profiles still on the old box, at any size,
   are moved to the new one; a box you drew is left alone.
+- **The History window scrolls.** With the sessions and maps tables it grew
+  taller than the window and the bottom was cut off; it now has a scroll bar.
 
 ### Added
 - **The EXP bar checks the readout.** The bar's fill is measured under the
@@ -24,9 +26,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the cursor; the overlay's rate graph shows the time, the 5-minute rate, the
   session average and any death, level-up or map change there.
 
-### Fixed
-- **The History window scrolls.** With the sessions and maps tables it grew
-  taller than the window and the bottom was cut off; it now has a scroll bar.
+### Removed
+- **Leftovers of the old full-size reader.** Every UI Size is read on the 1x
+  picture, so the Windows OCR guess for the name and job, the near-tie settle
+  in the digit reader and the measured 1920x1080 preset files are gone.
+  1920x1080 now derives its boxes like every other size. Windows OCR is still
+  used for the map label.
 
 ## [0.11.0] - 2026-11-23
 
