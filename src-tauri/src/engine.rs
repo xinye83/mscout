@@ -1570,78 +1570,6 @@ fn finish_identity(text: &str, kind: IdentityKind) -> Option<String> {
     }
 }
 
-/// Combine the glyph read with OCR when the glyph atlas is partial. The OCR can
-/// drop a leading capital (`age` for `Page`); the glyph reader matched that
-/// shape exactly, so its confident prefix is put back.
-fn choose_identity_text(
-    glyph_text: &str,
-    guesses: &[ocr::Guess],
-    known_ratio: f64,
-    confidence: f64,
-    ocr: &[String],
-) -> Option<String> {
-    let shape_count = guesses.len();
-    let glyph_letters: String = glyph_text
-        .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric())
-        .collect();
-    let mut longest: Option<&String> = None;
-
-    for candidate in ocr {
-        let letters: String = candidate
-            .chars()
-            .filter(|ch| ch.is_ascii_alphanumeric())
-            .collect();
-        if letters.len() < 2 {
-            continue;
-        }
-        if letters.len() == shape_count {
-            // OCR explains the same number of shapes; use it when the glyph
-            // atlas is weak, otherwise keep the exact glyph read.
-            if known_ratio < 0.75 {
-                return Some(candidate.clone());
-            }
-            continue;
-        }
-        if shape_count > letters.len() {
-            let gap = shape_count - letters.len();
-            if gap <= 2 {
-                let prefix: Option<String> = guesses
-                    .iter()
-                    .take(gap)
-                    .map(|guess| {
-                        (guess.distance <= 65.0 && guess.ch.is_ascii_alphanumeric())
-                            .then_some(guess.ch)
-                    })
-                    .collect();
-                if let Some(prefix) = prefix {
-                    let fused = format!("{prefix}{candidate}");
-                    if fused
-                        .chars()
-                        .filter(|ch| ch.is_ascii_alphanumeric())
-                        .count()
-                        == shape_count
-                    {
-                        return Some(fused);
-                    }
-                }
-            }
-        }
-        if letters.len() > glyph_letters.len() && known_ratio < 0.5 {
-            return Some(candidate.clone());
-        }
-        if longest.map_or(true, |current| candidate.len() > current.len()) {
-            longest = Some(candidate);
-        }
-    }
-
-    if known_ratio < 0.5 && confidence < 0.7 {
-        longest.cloned()
-    } else {
-        None
-    }
-}
-
 fn read_identity(
     frame: &Frame,
     region: Option<Region>,
@@ -1693,13 +1621,6 @@ fn read_identity(
     // exact glyph read and do not pay for OCR.
     if total > 0 && known == total && mean <= 30.0 {
         if let Some(text) = finish_identity(&glyph_text, kind) {
-            return read(text, ReadSource::Font);
-        }
-    }
-
-    let ocr = crate::winocr::identity_candidates(frame, region, kind == IdentityKind::Job);
-    if let Some(text) = choose_identity_text(&glyph_text, &guesses, known_ratio, confidence, &ocr) {
-        if let Some(text) = finish_identity(&text, kind) {
             return read(text, ReadSource::Font);
         }
     }
