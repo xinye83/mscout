@@ -13,6 +13,7 @@ mod capture;
 #[cfg(test)]
 mod corpus;
 mod engine;
+mod exp_gauge;
 mod exp_table;
 mod font_seed;
 mod fsutil;

@@ -1274,6 +1274,16 @@ pub(crate) fn read_frame_detailed(
         None => pct,
     };
 
+    // The EXP bar is a second witness for the percentage, read from pixels the
+    // digits do not touch. When it is plainly visible and disagrees, the read
+    // is refused rather than recorded (`exp_gauge`).
+    if verified {
+        if let Some(reason) = crate::exp_gauge::disagreement(frame, exp_region, pct) {
+            provenance.exp = FieldProvenance::rejected(&reason);
+            return Err(Box::new(RejectedRead::new(reason, provenance, started)));
+        }
+    }
+
     // The minimap has three zoom states. Detection runs once and both the map and
     // street readers consume it, instead of each re-running panel detection.
     let minimap = ocr::detect_minimap(frame);

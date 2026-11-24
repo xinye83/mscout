@@ -144,6 +144,10 @@ hotkey another app holds).
 
 ## 6. Data integrity
 
+- **The EXP bar is a second witness.** Its fill, measured in the 1x picture,
+  must match the readout's percentage within about three pixels of the bar;
+  when it plainly disagrees the read is refused. A bar that is covered or not
+  where it should be says nothing.
 - **Never write a zero or a guess.** A failed or refused read produces no
   sample, so a broken capture shows as missing data, never as "stopped gaining
   EXP".

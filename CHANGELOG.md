@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **The EXP bar checks the readout.** The bar's fill is measured under the
+  readout and a read whose percentage disagrees with it by more than about
+  three pixels is refused, so a misread percentage that happens to fit the EXP
+  table is no longer recorded. A bar covered by the cursor or a window is
+  ignored rather than refused.
 - **Hover the graphs for details.** The History chart shows the time, EXP
   gained in the range, the level and EXP, the map and that minute's rate under
   the cursor; the overlay's rate graph shows the time, the 5-minute rate, the
