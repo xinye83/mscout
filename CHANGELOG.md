@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **The History window scrolls.** With the sessions and maps tables it grew
+  taller than the window and the bottom was cut off; it now has a scroll bar.
+
 ## [0.11.0] - 2026-11-23
 
 ### Added

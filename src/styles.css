@@ -913,3 +913,28 @@ button:disabled {
 .presets.exports {
   margin: 8px 0;
 }
+
+/* A page taller than its window (History) scrolls; its sections keep their
+   height instead of being squeezed to fit. */
+.page.scroll {
+  overflow-y: auto;
+  scrollbar-color: rgba(100, 116, 139, 0.5) transparent;
+}
+
+.page.scroll > * {
+  flex-shrink: 0;
+}
+
+.page.scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.page.scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 5px;
+  border: 2px solid #0b1220;
+}
+
+.page.scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}

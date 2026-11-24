@@ -246,7 +246,7 @@ export default function History() {
   };
 
   return (
-    <div className="page">
+    <div className="page scroll">
       <header className="page-head">
         <div>
           <h1>History</h1>
