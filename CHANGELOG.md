@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **A long EXP number is no longer cut off.** The EXP box used to end where a
+  15-character readout ends, so a larger number (`1,234,567[12.34%]`) was
+  clipped. It now covers the whole readout field after `EXP.`, starting below
+  the bevel at the field's corner. Profiles still on the old box, at any size,
+  are moved to the new one; a box you drew is left alone.
+
 ### Added
 - **The EXP bar checks the readout.** The bar's fill is measured under the
   readout and a read whose percentage disagrees with it by more than about

@@ -286,8 +286,6 @@ item in [ROADMAP.md](ROADMAP.md).
 - **Profiles are per picture size.** A client size is used once it has held for
   two seconds; a profile made earlier for a transient size (e.g.
   `1920x1081@ideal`) can still be selected and should be moved aside.
-- **The EXP box is sized for the current digit count.** A much longer EXP number
-  can clip it until it is redrawn.
 - **Filtered atlas gaps.** A live `8` can read as `6`/`9` (a 20-EXP error that
   can pass the rounding check), and a percentage `3` can read as `8` (the
   percentage is then repaired from EXP and level).

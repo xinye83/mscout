@@ -14,9 +14,11 @@
 use crate::capture::Frame;
 use crate::settings::Region;
 
-/// The bar's row and span relative to the EXP box's top-left, in 1x pixels:
-/// measured on every 1x HUD in `testdata/frames`.
-const ROW: i32 = 22;
+/// The bar's row below the EXP box's bottom edge and its left end relative to
+/// the box's left edge, in 1x pixels: measured on every 1x HUD in
+/// `testdata/frames`. The bottom edge is the same for every EXP box MScout has
+/// shipped, whatever its top.
+const BELOW: i32 = 6;
 const LEFT: i32 = -24;
 /// The bar's painted length, border to border.
 const LENGTH: i32 = 117;
@@ -52,7 +54,7 @@ fn is_track((r, g, b): (i32, i32, i32)) -> bool {
 /// The bar's fill as a percentage, or `None` when the bar is not plainly
 /// visible at its place under `exp_box`.
 pub fn fill_percent(frame: &Frame, exp_box: Region) -> Option<f64> {
-    let y = exp_box.y + ROW;
+    let y = exp_box.y + exp_box.h + BELOW;
     let start = exp_box.x + LEFT;
     // The run: from the bar's left border, every pixel that is fill or track.
     let mut x = start - 2;
@@ -136,7 +138,7 @@ mod tests {
             .exp
             .expect("an EXP box");
         // Paint a dark cursor-sized blot in the middle of the bar.
-        let y = exp_box.y + ROW;
+        let y = exp_box.y + exp_box.h + BELOW;
         for x in exp_box.x + 10..exp_box.x + 22 {
             let i = ((y as u32 * frame.width + x as u32) * 4) as usize;
             frame.rgba[i..i + 3].copy_from_slice(&[10, 10, 10]);

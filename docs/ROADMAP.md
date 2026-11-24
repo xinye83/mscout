@@ -27,10 +27,6 @@ in [DECISIONS.md](DECISIONS.md). Remove an item when it ships.
   whole-line `match_map_name` DTW can still choose the wrong sibling. Give that
   path its own suffix/width decision, or require a cross-check before accepting
   a result from it.
-- [ ] **Read the whole EXP field.** The EXP box is sized for the current digit
-  count, so a much longer number can be clipped until the box is redrawn. In
-  the 1x picture the readout always starts at the same place after `EXP.`;
-  read from there to the end of the bar instead of a fitted box.
 - [ ] **Live Balrog label fixture.** The `Where the Balrogs Live` literal
   fallback is unit-tested, but its live label crop is not in `testdata/`. Add
   the crop as a client-tier regression fixture when the map is available.

@@ -65,6 +65,76 @@ const NARROW_IDENTITY_BOXES: &[(u32, u32, Region, i32)] = &[
 /// one. A box the player drew is left alone, and so is a box with a taught
 /// fingerprint, because the fingerprint is cropped to the box and would stop
 /// matching. Returns whether anything changed.
+/// The EXP box earlier presets shipped at 1366x768, before it covered the
+/// whole readout field: 88 px wide, ending where a 15-character readout ends,
+/// so a longer number was clipped. The new box runs to the end of the field
+/// and starts four rows lower, below the bevel at the field's top-right corner,
+/// which a full-width box would read as a `]`. Profiles of every size carry it moved with
+/// the HUD bar.
+const NARROW_EXP_BOX: Region = Region {
+    x: 747,
+    y: 733,
+    w: 88,
+    h: 16,
+};
+
+/// A full-width box that kept the old top, which a development build saved
+/// into profiles for a few minutes: it reaches the bevel and reads a `]`.
+const FULL_HEIGHT_EXP_BOX: Region = Region {
+    x: 747,
+    y: 733,
+    w: 104,
+    h: 16,
+};
+
+/// The measured 1920x1080 Ideal EXP box the 0.6.0 preset shipped, before every
+/// size took its boxes from 1366x768.
+const OLD_1080_IDEAL_EXP_BOX: Region = Region {
+    x: 1023,
+    y: 1050,
+    w: 90,
+    h: 11,
+};
+
+/// Give a profile still on an old shipped EXP box the box that covers the
+/// whole readout field: from just after "EXP." to the end of the field, at the
+/// profile's picture size. A box the player drew is left alone. Whether the
+/// profile changed.
+pub fn widen_exp_box(profile: &mut Profile) -> bool {
+    let (w, h) = (profile.client_w, profile.client_h);
+    let Some(current) = profile.calibration.exp else {
+        return false;
+    };
+    let (dx, dy) = ((w as i32 - 1366) / 2, h as i32 - 768);
+    let shifted = |old: Region| Region {
+        x: old.x + dx,
+        y: old.y + dy,
+        ..old
+    };
+    let old_box = current == shifted(NARROW_EXP_BOX)
+        || current == shifted(FULL_HEIGHT_EXP_BOX)
+        || ((w, h, profile.ui_mode) == (1920, 1080, UiMode::Ideal)
+            && current == OLD_1080_IDEAL_EXP_BOX);
+    if !old_box {
+        return false;
+    }
+    let Some(wide) = shipped(1366, 768, profile.ui_mode)
+        .and_then(|preset| preset.calibration.exp)
+        .map(|exp| Region {
+            x: exp.x + dx,
+            y: exp.y + dy,
+            ..exp
+        })
+    else {
+        return false;
+    };
+    if wide == current {
+        return false;
+    }
+    profile.calibration.exp = Some(wide);
+    true
+}
+
 pub fn widen_identity_boxes(profile: &mut Profile) -> bool {
     let (w, h) = (profile.client_w, profile.client_h);
     let widen = |region: &mut Option<Region>, taught: bool| -> bool {
@@ -207,6 +277,52 @@ mod tests {
             h: 9,
         });
         profile
+    }
+
+    #[test]
+    fn old_exp_boxes_are_widened_at_every_size() {
+        for (w, h, mode) in [
+            (1366, 768, UiMode::Default),
+            (1228, 768, UiMode::Default),
+            (1280, 720, UiMode::Ideal),
+        ] {
+            let mut profile = Profile::new_for_mode(w, h, mode);
+            let (dx, dy) = ((w as i32 - 1366) / 2, h as i32 - 768);
+            profile.calibration.exp = Some(Region {
+                x: 747 + dx,
+                y: 733 + dy,
+                w: 88,
+                h: 16,
+            });
+            assert!(widen_exp_box(&mut profile), "{w}x{h}");
+            let exp = profile.calibration.exp.expect("exp");
+            assert_eq!((exp.x, exp.y, exp.w, exp.h), (747 + dx, 737 + dy, 104, 12));
+            assert!(!widen_exp_box(&mut profile), "once");
+        }
+        let mut ideal = Profile::new_for_mode(1920, 1080, UiMode::Ideal);
+        ideal.calibration.exp = Some(OLD_1080_IDEAL_EXP_BOX);
+        assert!(widen_exp_box(&mut ideal));
+        assert_eq!(
+            ideal.calibration.exp.map(|r| (r.x, r.y, r.w, r.h)),
+            Some((1024, 1049, 104, 12))
+        );
+        let mut interim = Profile::new_for_mode(1228, 768, UiMode::Default);
+        interim.calibration.exp = Some(Region {
+            x: 678,
+            y: 733,
+            w: 104,
+            h: 16,
+        });
+        assert!(widen_exp_box(&mut interim), "the interim full-height box");
+        assert_eq!(interim.calibration.exp.map(|r| (r.y, r.h)), Some((737, 12)));
+        let mut drawn = Profile::new_for_mode(1366, 768, UiMode::Default);
+        drawn.calibration.exp = Some(Region {
+            x: 740,
+            y: 731,
+            w: 120,
+            h: 18,
+        });
+        assert!(!widen_exp_box(&mut drawn), "a drawn box is the player's");
     }
 
     #[test]

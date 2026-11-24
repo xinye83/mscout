@@ -304,6 +304,13 @@ pub fn activate(client_w: u32, client_h: u32) -> Result<Profile, String> {
 
     let profile = match load_or_quarantine(client_w, client_h, ui_mode)? {
         Some(mut profile) => {
+            if crate::preset::widen_exp_box(&mut profile) {
+                crate::calibration::log(&format!(
+                    "widened the EXP box of profile {} to the whole readout field",
+                    profile.key()
+                ));
+                save_or_log(&profile);
+            }
             if crate::preset::widen_identity_boxes(&mut profile) {
                 crate::calibration::log(&format!(
                     "widened the name/job boxes of profile {} to fit longer text",
