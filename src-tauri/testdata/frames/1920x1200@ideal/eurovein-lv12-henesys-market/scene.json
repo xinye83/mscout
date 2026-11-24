@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "added": "2026-11-23",
+  "verified": true,
+  "truth": {
+    "name": "Eurovein",
+    "job": "Magician",
+    "level": 12,
+    "expText": "240[7.46%]",
+    "exp": 240,
+    "pct": 7.46,
+    "street": "Victoria Road",
+    "map": "Henesys Market"
+  },
+  "images": [
+    {
+      "id": "hud-main",
+      "kind": "hud",
+      "file": "hud-main.png",
+      "crop": { "x": 527, "y": 1152, "w": 690, "h": 48 }
+    },
+    {
+      "id": "minimap-expanded",
+      "kind": "minimap",
+      "state": "expanded",
+      "file": "minimap-expanded.png",
+      "crop": { "x": 19, "y": 17, "w": 226, "h": 151 }
+    }
+  ]
+}
