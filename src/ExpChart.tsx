@@ -1,8 +1,19 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { tooltipPlugin, tooltipTime } from "./chartTooltip";
+import { formatRate } from "./rates";
 
-export type ChartPoint = { t: number; total: number | null };
+/** What the hover tooltip shows for a point, beyond its time and EXP. */
+export type PointInfo = {
+  lv: number;
+  exp: number;
+  map: string;
+  /** Active EXP/h in the point's minute, when it had active time. */
+  rate: number | null;
+};
+
+export type ChartPoint = { t: number; total: number | null; info?: PointInfo };
 
 type Props = {
   samples: ChartPoint[];
@@ -31,6 +42,10 @@ function chartData(samples: ChartPoint[]): uPlot.AlignedData {
 export default function ExpChart({ samples, height = 150 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<uPlot | null>(null);
+  // The tooltip reads the points the chart shows now, not the ones it was
+  // built with.
+  const shown = useRef<ChartPoint[]>(samples);
+  shown.current = samples;
 
   useEffect(() => {
     if (!host.current) return;
@@ -40,6 +55,24 @@ export default function ExpChart({ samples, height = 150 }: Props) {
       height,
       padding: [8, 10, 0, 0],
       cursor: { drag: { x: true, y: false } },
+      plugins: [
+        tooltipPlugin((index) => {
+          const points = shown.current;
+          const point = points[index];
+          if (!point || point.total === null) return null;
+          const base = points.find((p) => p.total !== null)?.total ?? 0;
+          const lines = [
+            tooltipTime(point.t),
+            `+${Math.round(point.total - base).toLocaleString()} exp in range`,
+          ];
+          if (point.info) {
+            lines.push(`Lv ${point.info.lv} · ${point.info.exp.toLocaleString()} exp`);
+            if (point.info.map && point.info.map !== "unknown") lines.push(point.info.map);
+            if (point.info.rate !== null) lines.push(`${formatRate(point.info.rate)} that minute`);
+          }
+          return lines;
+        }),
+      ],
       legend: { show: false },
       scales: { x: { time: true }, y: { auto: true } },
       axes: [

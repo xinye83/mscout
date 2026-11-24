@@ -154,7 +154,16 @@ export default function History() {
     let prev: number | null = null;
     for (const slice of slices) {
       if (prev !== null && slice.t - prev > GAP_SEC) full.push({ t: prev + 1, total: null });
-      full.push({ t: slice.t, total: totalExp(slice.lv, slice.exp) });
+      full.push({
+        t: slice.t,
+        total: totalExp(slice.lv, slice.exp),
+        info: {
+          lv: slice.lv,
+          exp: slice.exp,
+          map: mapName(slice.map),
+          rate: rate(slice.activeGained, slice.active),
+        },
+      });
       prev = slice.t;
     }
     return downsample(full, 4000);

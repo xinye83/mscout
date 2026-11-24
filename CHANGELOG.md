@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Hover the graphs for details.** The History chart shows the time, EXP
+  gained in the range, the level and EXP, the map and that minute's rate under
+  the cursor; the overlay's rate graph shows the time, the 5-minute rate, the
+  session average and any death, level-up or map change there.
+
 ### Fixed
 - **The History window scrolls.** With the sessions and maps tables it grew
   taller than the window and the bottom was cut off; it now has a scroll bar.

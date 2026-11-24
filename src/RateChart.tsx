@@ -6,6 +6,8 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { tooltipPlugin, tooltipTime } from "./chartTooltip";
+import { formatRate } from "./rates";
 
 export type RatePoint = { t: number; rate: number | null };
 export type Marker = { t: number; kind: "death" | "level" | "map" };
@@ -43,6 +45,10 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
   const chart = useRef<uPlot | null>(null);
   const markerRef = useRef<Marker[]>(markers);
   markerRef.current = markers;
+  const pointsRef = useRef<RatePoint[]>(points);
+  pointsRef.current = points;
+  const averageRef = useRef<number | null>(average);
+  averageRef.current = average;
 
   useEffect(() => {
     if (!host.current) return;
@@ -56,7 +62,20 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
       width: host.current.clientWidth,
       height,
       padding: [8, 10, 0, 0],
-      cursor: { show: false },
+      cursor: { y: false, points: { show: false } },
+      plugins: [
+        tooltipPlugin((index) => {
+          const point = pointsRef.current[index];
+          if (!point) return null;
+          const lines = [tooltipTime(point.t), `5m ${formatRate(point.rate)}`];
+          if (averageRef.current !== null) lines.push(`session avg ${formatRate(averageRef.current)}`);
+          const near = markerRef.current.filter((m) => Math.abs(m.t - point.t) <= 30);
+          for (const marker of near) {
+            lines.push(marker.kind === "death" ? "death" : marker.kind === "level" ? "level up" : "map change");
+          }
+          return lines;
+        }),
+      ],
       legend: { show: false },
       scales: { x: { time: true }, y: { auto: true, range: (_u, _min, max) => [0, Math.max(1, max) * 1.1] } },
       axes: [axis, { ...axis, size: 44, values: (_u, splits) => splits.map((v) => compact(v)) }],
