@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "./api";
 import type { HistoryMinute } from "./types";
 import { formatDuration, formatRate } from "./rates";
-import { totalExp } from "./expTable";
-import { sessions, type Session, type Slice } from "./stats";
+import { rateSeries, sessions, type Session, type Slice } from "./stats";
 import ExpChart, { type ChartPoint } from "./ExpChart";
 import { downsample } from "./chartData";
 
@@ -13,6 +12,17 @@ const RANGES = [
   { label: "30 days", days: 30 },
   { label: "all", days: 0 },
 ];
+
+/**
+ * The trailing window behind each point of the rate graph. A longer range
+ * smooths over a longer window, so a week reads as a trend rather than
+ * minute-to-minute noise.
+ */
+function rateWindow(days: number): { sec: number; label: string } {
+  if (days === 1) return { sec: 300, label: "5m" };
+  if (days === 7) return { sec: 900, label: "15m" };
+  return { sec: 3600, label: "1h" };
+}
 
 /** Minutes further apart than this are drawn as a break in the line. */
 const GAP_SEC = 180;
@@ -149,25 +159,24 @@ export default function History() {
   const found = useMemo(() => sessions(slices), [slices]);
   const maps = useMemo(() => mapTable(found), [found]);
 
+  const span = rateWindow(days);
   const points = useMemo(() => {
+    const rates = rateSeries(slices, span.sec);
     const full: ChartPoint[] = [];
     let prev: number | null = null;
-    for (const slice of slices) {
-      if (prev !== null && slice.t - prev > GAP_SEC) full.push({ t: prev + 1, total: null });
+    slices.forEach((slice, i) => {
+      if (prev !== null && slice.t - prev > GAP_SEC) {
+        full.push({ t: prev + 1, rate: null, gap: true });
+      }
       full.push({
         t: slice.t,
-        total: totalExp(slice.lv, slice.exp),
-        info: {
-          lv: slice.lv,
-          exp: slice.exp,
-          map: mapName(slice.map),
-          rate: rate(slice.activeGained, slice.active),
-        },
+        rate: rates[i].rate,
+        info: { lv: slice.lv, exp: slice.exp, map: mapName(slice.map) },
       });
       prev = slice.t;
-    }
+    });
     return downsample(full, 4000);
-  }, [slices]);
+  }, [slices, span.sec]);
 
   const summary = useMemo(() => {
     if (slices.length === 0) return null;
@@ -332,9 +341,16 @@ export default function History() {
               <span className="l">levels · deaths</span>
             </div>
           </div>
-          <ExpChart samples={points} height={280} />
+          <ExpChart
+            samples={points}
+            window={span.label}
+            average={summary.activeRate}
+            height={280}
+          />
           <p className="muted small">
-            Flat steps are idle time. Breaks in the line are periods with no recording.
+            Active EXP/h over the last {span.label} at each point; the dashed line is the
+            range's active rate. The line is empty while idle and broken where nothing was
+            recorded.
           </p>
 
           <h2>Sessions</h2>

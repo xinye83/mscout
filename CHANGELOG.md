@@ -21,10 +21,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   three pixels is refused, so a misread percentage that happens to fit the EXP
   table is no longer recorded. A bar covered by the cursor or a window is
   ignored rather than refused.
-- **Hover the graphs for details.** The History chart shows the time, EXP
-  gained in the range, the level and EXP, the map and that minute's rate under
-  the cursor; the overlay's rate graph shows the time, the 5-minute rate, the
+- **Hover the graphs for details.** The History chart shows the time, the
+  rate there, the range's average, the level and EXP and the map under the
+  cursor; the overlay's rate graph shows the time, the 5-minute rate, the
   session average and any death, level-up or map change there.
+
+### Changed
+- **The History graph shows the EXP rate.** It plots the active EXP/h at each
+  point instead of the EXP gained so far, so slow stretches show as dips rather
+  than a flatter slope. Each point covers the last 5 minutes on the 1-day
+  range, 15 minutes on 7 days and an hour on longer ranges, and the range's
+  active rate is drawn as a dashed line.
 
 ### Removed
 - **Leftovers of the old full-size reader.** Every UI Size is read on the 1x

@@ -236,10 +236,12 @@ source of truth, and the window never edits them (the repair button aside, §6).
 - Ranges of 1, 7 and 30 days and all time, read from the history index
   (DATA.md). One character at a time, picked when the range holds several.
 - A summary (EXP, active rate, with breaks, active and recorded time, sessions,
-  levels, deaths), the cumulative EXP chart, a sessions table, a per-map table
+  levels, deaths), an active EXP rate chart (a trailing 5-minute, 15-minute or
+  1-hour window for the 1-day, 7-day and longer ranges, with the range's active
+  rate dashed), a sessions table, a per-map table
   by level band ranked by active rate with the best session there, and CSV
   export of sessions and minutes.
-- Zoom, custom ranges and a rate pane are open work in the roadmap.
+- Zoom and custom ranges are open work in the roadmap.
 
 ---
 

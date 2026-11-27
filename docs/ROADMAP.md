@@ -42,10 +42,9 @@ in [DECISIONS.md](DECISIONS.md). Remove an item when it ships.
 ## Product
 
 - [ ] **History window, the rest of the design.** It now has 1/7/30-day and
-  all-time ranges from the index, a summary, sessions and per-map tables and
-  CSV export. Still to add: custom ranges, a rate pane under the EXP chart
-  sharing its x-axis, idle bands, level-up/death/map markers, a crosshair
-  tooltip, wheel zoom and drag pan.
+  all-time ranges from the index, a summary, an active-rate chart with hover
+  details, sessions and per-map tables and CSV export. Still to add: custom
+  ranges, idle bands, level-up/death/map markers, wheel zoom and drag pan.
 - [ ] **Distributable build.** Run `tauri build`, check the NSIS installer keeps
   `data/` across an upgrade and an uninstall, offer a portable folder copy next
   to the exe, and attach both to the GitHub release (not done for 0.8.0).
