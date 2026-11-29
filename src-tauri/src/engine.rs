@@ -2191,6 +2191,7 @@ mod tests {
             Some("Warning Street"),
             "Where the Balrogs Live",
             None,
+            None,
         );
         assert_eq!(read.street.as_deref(), Some("Warning Street"));
         assert_eq!(read.map.as_deref(), Some("Where the Balrogs Live"));
@@ -2231,6 +2232,7 @@ mod tests {
             Some("Warning Street"),
             "Where the Balrogs Live",
             None,
+            None,
         );
         assert_eq!(read.street.as_deref(), Some("Warning Street"));
         assert_eq!(read.map.as_deref(), Some("Where the Balrogs Live"));
@@ -2250,6 +2252,7 @@ mod tests {
             Some("Warning Street"),
             "Deep Vallev I",
             None,
+            None,
         );
         assert_eq!(read.street.as_deref(), Some("Warning Street"));
         assert_eq!(read.map.as_deref(), Some("Deep Valley I"));
@@ -2264,6 +2267,7 @@ mod tests {
             &[],
             None,
             "Where the Balrogs Live",
+            None,
             None,
         );
         assert!(read.street.is_none());

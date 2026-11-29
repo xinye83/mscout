@@ -599,12 +599,26 @@ pub(crate) fn match_label_ocr(frame: &Frame) -> Option<LabelRead> {
         None
     };
     let live = regions.last().map(|(_, gray)| gray);
+    // The line crop is capped at the first line's height, which can shave a
+    // row off a line with brackets; the pixel suffix check gets a padded crop.
+    let keyed_line = regions.last().and_then(|(region, _)| {
+        ocr::crop_white_key(
+            frame,
+            Region {
+                x: region.x - 2,
+                y: region.y - 3,
+                w: region.w + 4,
+                h: region.h + 6,
+            },
+        )
+    });
     Some(resolve_label_text(
         dir,
         &entries,
         street_text,
         map_text,
         live,
+        keyed_line.as_ref(),
     ))
 }
 
@@ -619,6 +633,7 @@ pub(crate) fn resolve_label_text(
     street_text: Option<&str>,
     map_text: &str,
     live: Option<&ocr::Gray>,
+    keyed: Option<&ocr::Gray>,
 ) -> LabelRead {
     let mut street: Option<(String, f64)> = None;
     if let Some(street_text) = street_text {
@@ -699,6 +714,30 @@ pub(crate) fn resolve_label_text(
             entry.name.contains('<') && normalize_label(&entry.name).starts_with(&ocr_map)
         })
         .collect();
+    // On the 1x picture the label is drawn the way GDI draws 1-bit Arial Bold,
+    // so the suffix pixels themselves pick the instance. The shape DTW below
+    // resamples too coarsely to tell `<10>` from `<13>`.
+    if suffix_candidates.len() >= 2 {
+        if let Some(keyed) = keyed {
+            let names: Vec<&str> = suffix_candidates.iter().map(|e| e.name.as_str()).collect();
+            if let Some((name, score, runner, columns)) =
+                crate::font_seed::suffix_by_pixels(keyed, &names)
+            {
+                let height_cells = columns * 12;
+                if score * 8 <= height_cells && runner >= score + 6 && runner >= score * 3 / 2 {
+                    log_once(&format!(
+                        "map label suffix by pixels: {name:?} ({score} vs {runner} over {columns} columns)"
+                    ));
+                    return LabelRead {
+                        street,
+                        map: Some(name),
+                        map_source: ReadSource::Ocr,
+                        exact: false,
+                    };
+                }
+            }
+        }
+    }
     if !suffix_candidates.is_empty() {
         if let Some(live) = live {
             let mut scored: Vec<(f64, String)> = Vec::new();

@@ -707,6 +707,102 @@ pub(crate) fn suffix_distance(live: &Gray, rendered: &Gray) -> Option<f64> {
     Some(dtw_distance(&live, &rendered))
 }
 
+/// Pick between label names that differ only in their trailing `<N>` by
+/// comparing the live line's right end with each name rendered the way the 1x
+/// picture draws the label: 1-bit Arial Bold near 12 px. The whole line drifts
+/// a pixel here and there against the Windows rendering, so only the
+/// right-aligned suffix columns are compared, with a one-pixel alignment
+/// search. Every candidate is scored over the same columns, so a short `<3>`
+/// pays for the base letters it puts where a `<13>` has digits.
+///
+/// `live` is a white-keyed crop of the line (ink bright). Returns the best
+/// name with its mismatch count, the runner-up's count and the compared
+/// width, at the size that fits best.
+pub(crate) fn suffix_by_pixels(
+    live: &Gray,
+    names: &[&str],
+) -> Option<(String, usize, usize, usize)> {
+    fn ink(gray: &Gray, threshold: u8) -> Option<(Vec<bool>, usize, usize)> {
+        let on = |x: usize, y: usize| gray.px[y * gray.w + x] > threshold;
+        let (mut x0, mut x1, mut y0, mut y1) = (gray.w, 0, gray.h, 0);
+        for y in 0..gray.h {
+            for x in 0..gray.w {
+                if on(x, y) {
+                    x0 = x0.min(x);
+                    x1 = x1.max(x);
+                    y0 = y0.min(y);
+                    y1 = y1.max(y);
+                }
+            }
+        }
+        if x0 > x1 {
+            return None;
+        }
+        let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
+        let bits = (0..h)
+            .flat_map(|y| (0..w).map(move |x| (x, y)))
+            .map(|(x, y)| on(x0 + x, y0 + y))
+            .collect();
+        Some((bits, w, h))
+    }
+
+    if names.len() < 2 {
+        return None;
+    }
+    let (live_bits, lw, lh) = ink(live, 100)?;
+    let mut best: Option<(String, usize, usize, usize)> = None;
+    for px in [11, 12, 13] {
+        let mut rendered = Vec::new();
+        let mut columns = 0;
+        for name in names {
+            let base = name.rfind(" <").map(|at| &name[..=at])?;
+            let full = ink(&render_text_bitmap("Arial", px, true, 3, 128, name)?, 127)?;
+            let (_, base_w, _) = ink(&render_text_bitmap("Arial", px, true, 3, 128, base)?, 127)?;
+            columns = columns.max(full.1.saturating_sub(base_w) + 2);
+            rendered.push((*name, full));
+        }
+        let mut scored: Vec<(usize, &str)> = rendered
+            .iter()
+            .map(|(name, (bits, rw, rh))| {
+                let mut lowest = usize::MAX;
+                for dx in -1i32..=1 {
+                    for dy in -1i32..=1 {
+                        let mut diff = 0;
+                        for c in 0..columns as i32 {
+                            for y in -1..=*rh as i32 {
+                                let (lx, ly) = (lw as i32 - 1 - c + dx, y + dy);
+                                let rx = *rw as i32 - 1 - c;
+                                let a = lx >= 0
+                                    && (lx as usize) < lw
+                                    && ly >= 0
+                                    && (ly as usize) < lh
+                                    && live_bits[ly as usize * lw + lx as usize];
+                                let b = rx >= 0
+                                    && y >= 0
+                                    && (y as usize) < *rh
+                                    && bits[y as usize * rw + rx as usize];
+                                diff += usize::from(a != b);
+                            }
+                        }
+                        lowest = lowest.min(diff);
+                    }
+                }
+                (lowest, *name)
+            })
+            .collect();
+        scored.sort();
+        let (score, name) = scored[0];
+        let runner = scored.get(1).map_or(usize::MAX, |(s, _)| *s);
+        if best
+            .as_ref()
+            .map_or(true, |(_, current, _, _)| score < *current)
+        {
+            best = Some((name.to_string(), score, runner, columns));
+        }
+    }
+    best
+}
+
 /// Match a live label line against rendered candidates. The width filter is what
 /// keeps this cheap: a 142 px live line can only be a name that renders near
 /// 142 px.

@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   overlay said the level could not be recognised. When no level fits what was
   read, the readout is now treated as covered: the frame is skipped, the
   overlay keeps the last good values, and the level is left alone.
+- **Numbered map instances are told apart.** `Free Market <13>` was shown as
+  `Free Market`: Windows OCR drops the `<13>`, and the shape comparison that
+  picks the instance could not tell `<10>` from `<13>`. The suffix is now
+  compared pixel for pixel with the client's names drawn the way the game
+  draws the label, before falling back to the shape comparison.
 - **The History window scrolls.** With the sessions and maps tables it grew
   taller than the window and the bottom was cut off; it now has a scroll bar.
 
