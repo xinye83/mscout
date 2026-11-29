@@ -914,6 +914,13 @@ button:disabled {
   margin: 8px 0;
 }
 
+/* Destructive actions sit apart from everyday controls, at the page's end. */
+.danger-zone {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(248, 113, 113, 0.3);
+}
+
 /* A page taller than its window (History) scrolls; its sections keep their
    height instead of being squeezed to fit. */
 .page.scroll {

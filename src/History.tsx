@@ -125,6 +125,7 @@ export default function History() {
   const [reload, setReload] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [deleted, setDeleted] = useState<string | null>(null);
 
   useEffect(() => {
     const now = Math.floor(Date.now() / 1000);
@@ -214,12 +215,12 @@ export default function History() {
   const deleteShown = async () => {
     if (shown === null) return;
     setConfirming(false);
-    setNote(null);
+    setDeleted(null);
     try {
       const result = await api.deleteCharacterHistory({
         name: shown === "(no name)" ? "" : shown,
       });
-      setNote(
+      setDeleted(
         result.rows === 0
           ? `No rows found for ${shown}.`
           : `Deleted ${result.rows.toLocaleString()} rows for ${shown}.`,
@@ -227,7 +228,7 @@ export default function History() {
       setCharacter(null);
       setReload((value) => value + 1);
     } catch (cause) {
-      setNote(String(cause));
+      setDeleted(String(cause));
     }
   };
 
@@ -318,42 +319,20 @@ export default function History() {
         <div className="empty">No recorded play in this range.</div>
       )}
 
-      {shown !== null && (
+      {names.length > 1 && (
         <div className="presets characters">
-          {names.length > 1 &&
-            names.map((name) => (
-              <button
-                key={name}
-                className={`ghost ${name === shown ? "on" : ""}`}
-                onClick={() => {
-                  setCharacter(name);
-                  setConfirming(false);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          {confirming ? (
-            <>
-              <span className="muted small">
-                Delete every recorded row for {shown}, on every date? This cannot be undone.
-              </span>
-              <button className="ghost danger" onClick={() => void deleteShown()}>
-                delete
-              </button>
-              <button className="ghost" onClick={() => setConfirming(false)}>
-                cancel
-              </button>
-            </>
-          ) : (
+          {names.map((name) => (
             <button
-              className="ghost danger"
-              title="Remove this character's history, e.g. a misread name"
-              onClick={() => setConfirming(true)}
+              key={name}
+              className={`ghost ${name === shown ? "on" : ""}`}
+              onClick={() => {
+                setCharacter(name);
+                setConfirming(false);
+              }}
             >
-              delete {shown}'s history
+              {name}
             </button>
-          )}
+          ))}
         </div>
       )}
 
@@ -474,6 +453,34 @@ export default function History() {
             </button>
           </div>
         </>
+      )}
+
+      {(shown !== null || deleted) && (
+        <section className="danger-zone">
+          <h2>Delete history</h2>
+          <p className="muted small">
+            Removes every row recorded for {shown ?? "a character"} on every date, for
+            example a name misread while it was covered. This cannot be undone.
+          </p>
+          {deleted && <p className="small">{deleted}</p>}
+          {shown !== null && confirming ? (
+            <div className="presets">
+              <span className="small">Delete all of {shown}'s history?</span>
+              <button className="ghost danger" onClick={() => void deleteShown()}>
+                yes, delete
+              </button>
+              <button className="ghost" onClick={() => setConfirming(false)}>
+                cancel
+              </button>
+            </div>
+          ) : shown !== null ? (
+            <div className="presets">
+              <button className="ghost danger" onClick={() => setConfirming(true)}>
+                delete {shown}'s history…
+              </button>
+            </div>
+          ) : null}
+        </section>
       )}
     </div>
   );
