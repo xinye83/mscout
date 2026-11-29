@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   clipped. It now covers the whole readout field after `EXP.`, starting below
   the bevel at the field's corner. Profiles still on the old box, at any size,
   are moved to the new one; a box you drew is left alone.
+- **Covering the EXP numbers no longer blames the level.** With the cursor
+  over the EXP readout, the half-hidden number did not fit the level and the
+  overlay said the level could not be recognised. When no level fits what was
+  read, the readout is now treated as covered: the frame is skipped, the
+  overlay keeps the last good values, and the level is left alone.
 - **The History window scrolls.** With the sessions and maps tables it grew
   taller than the window and the bottom was cut off; it now has a scroll bar.
 

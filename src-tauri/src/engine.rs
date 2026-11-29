@@ -69,6 +69,18 @@ fn check_exp_level(exp: i64, pct: f64, lv: u32) -> LevelCheck {
         LevelCheck::Disagrees
     }
 }
+/// Whether a level other than `lv` fits the EXP and percentage to the bar's
+/// rounding. When one does, the level box is the likely misread; when none
+/// does, the EXP readout is. The fit is strict even for the estimated rows:
+/// their wider band would let a half-covered readout match some level by
+/// chance, and a real misread there only changes which message is shown.
+fn another_level_fits(exp: i64, pct: f64, lv: u32) -> bool {
+    (1..100)
+        .filter(|&level| level != lv)
+        .filter_map(exp_table::required)
+        .any(|required| (exp as f64 / required * 100.0 - pct).abs() <= 0.02)
+}
+
 /// How often a profile with no glyphs retries seeding from the installed client.
 /// Parsing the 35 MB canvas archive is not free, and a readout that is not on
 /// screen yet would otherwise make the engine rebuild it every second.
@@ -1258,6 +1270,17 @@ pub(crate) fn read_frame_detailed(
             let repaired_text = replace_pct_text(&exp_text, expected);
             (lv, level_text, exp, expected, repaired_text, true)
         }
+        LevelCheck::Disagrees if !another_level_fits(exp, pct, lv) => {
+            // No level fits this EXP and percentage, so the readout itself is
+            // wrong (the cursor or a window over the digits), not the level.
+            // The frame is skipped and the overlay keeps the last good values
+            // instead of blaming the level.
+            let reason = format!(
+                "the EXP readout '{exp_text}' does not fit level {lv} — covered or misread"
+            );
+            provenance.exp = FieldProvenance::rejected(&reason);
+            return Err(Box::new(RejectedRead::new(reason, provenance, started)));
+        }
         LevelCheck::Disagrees => {
             log_once(&format!(
                 "read_frame: level {lv} does not fit {pct:.2}% for {} EXP — reporting EXP and level as unrecognised",
@@ -1689,6 +1712,37 @@ mod tests {
 
     fn rect(x: i32, y: i32, w: i32, h: i32) -> window_target::Rect {
         window_target::Rect { x, y, w, h }
+    }
+
+    #[test]
+    fn a_covered_exp_number_is_blamed_on_the_readout_not_the_level() {
+        // Level 38, 114,084 [47.44%] live. The cursor over the digits leaves
+        // part of the number; no level fits what is left.
+        for (exp, pct) in [
+            (84, 47.44),
+            (11_484, 47.44),
+            (114_084, 4.44),
+            (14_084, 47.44),
+        ] {
+            assert!(
+                matches!(check_exp_level(exp, pct, 38), LevelCheck::Disagrees),
+                "{exp} [{pct}%] should disagree with level 38"
+            );
+            assert!(
+                !another_level_fits(exp, pct, 38),
+                "{exp} [{pct}%] fits another level"
+            );
+        }
+    }
+
+    #[test]
+    fn a_misread_level_is_still_blamed_on_the_level() {
+        // The EXP readout is right; the level box read 33 instead of 38.
+        assert!(matches!(
+            check_exp_level(114_084, 47.44, 33),
+            LevelCheck::Disagrees
+        ));
+        assert!(another_level_fits(114_084, 47.44, 33));
     }
 
     #[test]
