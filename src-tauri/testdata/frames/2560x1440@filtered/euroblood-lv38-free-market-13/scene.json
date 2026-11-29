@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "added": "2026-11-29",
+  "verified": true,
+  "truth": {
+    "name": "Euroblood",
+    "job": "Page",
+    "level": 38,
+    "expText": "196,491[81.70%]",
+    "exp": 196491,
+    "pct": 81.7,
+    "street": "Hidden Street",
+    "map": "Free Market <13>"
+  },
+  "images": [
+    {
+      "id": "hud-main",
+      "kind": "hud",
+      "file": "hud-main.png",
+      "crop": {
+        "x": 468,
+        "y": 1350,
+        "w": 1294,
+        "h": 90
+      }
+    },
+    {
+      "id": "minimap-expanded",
+      "kind": "minimap",
+      "state": "expanded",
+      "file": "minimap-expanded.png",
+      "crop": {
+        "x": 26,
+        "y": 22,
+        "w": 302,
+        "h": 286
+      }
+    }
+  ]
+}
