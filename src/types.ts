@@ -208,6 +208,11 @@ export type UiModeOption = {
   active: boolean;
 };
 
+export type DeleteSummary = {
+  rows: number;
+  files: number;
+};
+
 export type RepairSummary = {
   checked: number;
   flagged: number;

@@ -469,6 +469,66 @@ pub fn repair() -> Result<RepairSummary, String> {
     })
 }
 
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct DeleteSummary {
+    /// Rows removed.
+    pub rows: usize,
+    /// Day files rewritten.
+    pub files: usize,
+}
+
+/// Remove every row recorded for one character name, for a misread name (the
+/// name covered while testing) or a character the player no longer wants in
+/// the History window. `""` removes rows with no name.
+///
+/// Like [`repair`] it holds the history lock throughout and replaces each
+/// changed day atomically, so nothing is appended between the read and the
+/// rewrite and an interruption leaves the old file. Lines that do not parse
+/// are kept. The index is rebuilt afterwards so its minutes match the files.
+pub fn delete_character(name: &str) -> Result<DeleteSummary, String> {
+    let guard = lock();
+    let mut summary = DeleteSummary { rows: 0, files: 0 };
+    for (_, path) in day_files(&samples_dir()?)? {
+        let bytes = read_bytes(&path).map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&bytes);
+        let mut kept: Vec<&str> = Vec::new();
+        let mut removed = 0usize;
+        for line in text.lines() {
+            let matches = serde_json::from_str::<Value>(line)
+                .ok()
+                .filter(|value| time_of(value).is_some())
+                .is_some_and(|value| {
+                    value.get("name").and_then(Value::as_str).unwrap_or("") == name
+                });
+            if matches {
+                removed += 1;
+            } else {
+                kept.push(line);
+            }
+        }
+        if removed == 0 {
+            continue;
+        }
+        let mut out = kept.join("\n");
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        write_day(&path, out.as_bytes()).map_err(|e| e.to_string())?;
+        summary.rows += removed;
+        summary.files += 1;
+    }
+    drop(guard);
+
+    if summary.files > 0 {
+        crate::history_index::rebuild()?;
+        crate::calibration::log(&format!(
+            "deleted {} history rows for {name:?} from {} day files",
+            summary.rows, summary.files
+        ));
+    }
+    Ok(summary)
+}
+
 /// A fresh samples folder under its own data dir. Tests that touch the global
 /// history (here and in `history_index`) run one at a time through this, since
 /// they share a dir.
@@ -489,6 +549,39 @@ mod tests {
     use serde_json::json;
 
     use super::with_history;
+
+    #[test]
+    fn deleting_a_character_removes_only_its_rows() {
+        with_history(|_| {
+            let t = chrono::Local::now().timestamp() - 600;
+            for (offset, name) in ["Euroblood", "E Iood", "Euroblood", "E Iood", ""]
+                .iter()
+                .enumerate()
+            {
+                append(&json!({"t": t + offset as i64, "lv": 38, "exp": 100 + offset, "map": "M", "name": name}))
+                    .expect("append");
+            }
+            let summary = delete_character("E Iood").expect("delete");
+            assert_eq!(summary, DeleteSummary { rows: 2, files: 1 });
+            let names: Vec<String> = all_rows()
+                .expect("rows")
+                .iter()
+                .map(|row| {
+                    row.get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                })
+                .collect();
+            assert_eq!(names, ["Euroblood", "Euroblood", ""]);
+
+            // Deleting again finds nothing and leaves the files alone.
+            assert_eq!(
+                delete_character("E Iood").expect("again"),
+                DeleteSummary { rows: 0, files: 0 }
+            );
+        });
+    }
 
     #[test]
     fn an_old_day_is_compressed_and_still_read() {

@@ -124,6 +124,7 @@ export default function History() {
   const [character, setCharacter] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     const now = Math.floor(Date.now() / 1000);
@@ -204,6 +205,26 @@ export default function History() {
           ? `Checked ${result.checked.toLocaleString()} rows — none needed flagging.`
           : `Flagged ${result.flagged.toLocaleString()} misread rows of ${result.checked.toLocaleString()} checked. They are skipped from now on, not deleted.`,
       );
+      setReload((value) => value + 1);
+    } catch (cause) {
+      setNote(String(cause));
+    }
+  };
+
+  const deleteShown = async () => {
+    if (shown === null) return;
+    setConfirming(false);
+    setNote(null);
+    try {
+      const result = await api.deleteCharacterHistory({
+        name: shown === "(no name)" ? "" : shown,
+      });
+      setNote(
+        result.rows === 0
+          ? `No rows found for ${shown}.`
+          : `Deleted ${result.rows.toLocaleString()} rows for ${shown}.`,
+      );
+      setCharacter(null);
       setReload((value) => value + 1);
     } catch (cause) {
       setNote(String(cause));
@@ -297,17 +318,42 @@ export default function History() {
         <div className="empty">No recorded play in this range.</div>
       )}
 
-      {names.length > 1 && (
+      {shown !== null && (
         <div className="presets characters">
-          {names.map((name) => (
+          {names.length > 1 &&
+            names.map((name) => (
+              <button
+                key={name}
+                className={`ghost ${name === shown ? "on" : ""}`}
+                onClick={() => {
+                  setCharacter(name);
+                  setConfirming(false);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          {confirming ? (
+            <>
+              <span className="muted small">
+                Delete every recorded row for {shown}, on every date? This cannot be undone.
+              </span>
+              <button className="ghost danger" onClick={() => void deleteShown()}>
+                delete
+              </button>
+              <button className="ghost" onClick={() => setConfirming(false)}>
+                cancel
+              </button>
+            </>
+          ) : (
             <button
-              key={name}
-              className={`ghost ${name === shown ? "on" : ""}`}
-              onClick={() => setCharacter(name)}
+              className="ghost danger"
+              title="Remove this character's history, e.g. a misread name"
+              onClick={() => setConfirming(true)}
             >
-              {name}
+              delete {shown}'s history
             </button>
-          ))}
+          )}
         </div>
       )}
 

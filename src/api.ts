@@ -18,6 +18,7 @@ import type {
   Profile,
   ProfileSummary,
   Region,
+  DeleteSummary,
   RepairSummary,
   Sample,
   TargetStatus,
@@ -41,6 +42,8 @@ export type UiModeId = "default" | "filtered" | "ideal";
 export const readSamples = (args: { from: number; to: number; bucket?: number }) =>
   invoke<Sample[]>("read_samples", args);
 export const repairHistory = () => invoke<RepairSummary>("repair_history");
+export const deleteCharacterHistory = (args: { name: string }) =>
+  invoke<DeleteSummary>("delete_character_history", args);
 export const readMinutes = (args: { from: number; to: number }) =>
   invoke<HistoryMinute[]>("read_minutes", args);
 export const saveExport = (args: { name: string; text: string }) =>

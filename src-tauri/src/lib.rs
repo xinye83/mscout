@@ -143,6 +143,12 @@ fn save_export(name: String, text: String) -> Result<String, String> {
     Ok(path.display().to_string())
 }
 
+/// Remove every history row of one character name (History window).
+#[tauri::command(async)]
+fn delete_character_history(name: String) -> Result<samples::DeleteSummary, String> {
+    samples::delete_character(&name)
+}
+
 #[tauri::command(async)]
 fn repair_history() -> Result<samples::RepairSummary, String> {
     samples::repair()
@@ -461,6 +467,7 @@ pub fn run() {
             calibration::apply_preset,
             calibration::open_calibration,
             repair_history,
+            delete_character_history,
             engine::get_profile,
             profile::list_profiles,
             profile::active_profile,

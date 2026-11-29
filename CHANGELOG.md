@@ -26,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   three pixels is refused, so a misread percentage that happens to fit the EXP
   table is no longer recorded. A bar covered by the cursor or a window is
   ignored rather than refused.
+- **Delete a character's history.** The History window has a *delete
+  history* button for the character shown, with a confirmation step. It
+  removes every row recorded under that name on every date, for a misread
+  name or a character you no longer want listed.
 - **Hover the graphs for details.** The History chart shows the time, the
   rate there, the range's average, the level and EXP and the map under the
   cursor; the overlay's rate graph shows the time, the 5-minute rate, the
