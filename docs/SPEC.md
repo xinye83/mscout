@@ -175,7 +175,7 @@ changing one needs no re-recording (`src/stats.ts`, `history_index.rs`).
 
 - **Rates** are EXP gained ÷ the clock time recorded: pauses, shopping and
   party-quest waits all count, so a rate is what an hour of play actually
-  earns. The headline rates cover the last **1, 5 and 30 minutes**; a window
+  earns. The headline rates cover the last **5 and 30 minutes**; a window
   shows once the run covers it and holds at least a minute of recording, and
   is `—` before that. Gaps of more than 5 s between rows are not recording and
   never count. (0.11 divided the headline by active time instead; see D36.)
@@ -211,7 +211,7 @@ cursor is over it, or by hotkey.
 - Collapsed: state dot, map (wrapped, never cut), name and job, level and
   percentage, an EXP bar, the 5-minute rate and the ETA, plus any of %/h,
   session, session rate and kills the player picked.
-- Expanded: the 1/5/30-minute rates, %/h, the ETA with its range, the
+- Expanded: the 5- and 30-minute rates, %/h, the ETA with its range, the
   session rate and its ETA, the running session (length, active time, EXP,
   levels, deaths and EXP lost), kills, the best 5 minutes, and a graph of the
   5-minute rate over the last hour with the session rate and markers

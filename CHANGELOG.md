@@ -42,7 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   session average and any death, level-up or map change there.
 
 ### Changed
-- **EXP/h is EXP over clock time.** Every rate (the 1, 5 and 30-minute
+- **EXP/h is EXP over clock time.** Every rate (the 5 and 30-minute
   rates, the session rate, the best 5 and 60 minutes, the per-map rates and
   both graphs) is now the EXP gained over the time recorded, pauses
   included, instead of over active time only. EXP that arrives in lumps,
@@ -58,6 +58,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   rate is drawn as a dashed line.
 
 ### Removed
+- **The 1-minute rate.** The overlay no longer computes or shows it; the 5
+  and 30-minute rates remain.
 - **Leftovers of the old full-size reader.** Every UI Size is read on the 1x
   picture, so the Windows OCR guess for the name and job, the near-tie settle
   in the digit reader and the measured 1920x1080 preset files are gone.

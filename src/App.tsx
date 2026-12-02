@@ -182,7 +182,6 @@ export default function App() {
     if (!current) return null;
     // Rates are EXP over recorded clock time (SPEC §7), breaks included. A
     // window shows once the run covers it.
-    const rate1 = windowRate(slices, 60);
     const rate5 = windowRate(slices, 300);
     const rate30 = windowRate(slices, 1800);
     const gainAt = lastGainAt(charted);
@@ -197,7 +196,6 @@ export default function App() {
     const req = expRequired(current.lv);
     const eta = idle ? null : secondsToLevel(current.lv, current.exp, rate5);
     return {
-      rate1,
       rate5,
       rate30,
       // No ETA while idle: the estimate would only climb.
@@ -413,7 +411,6 @@ export default function App() {
       {expanded && (
         <>
           <div className="sub">
-            <span>1m {rateText(derived?.rate1)}</span>
             <span>5m {rateText(derived?.rate5)}</span>
             <span>30m {rateText(derived?.rate30)}</span>
           </div>
