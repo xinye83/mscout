@@ -153,7 +153,14 @@ export type Session = {
   /** Wall-clock seconds while recording, breaks included. */
   wall: number;
   active: number;
+  /** All EXP gained, lump gains included. */
   gained: number;
+  /**
+   * EXP gained during active time: what the session's rate is built from,
+   * like every other rate. The rest of `gained` came in lumps after a pause
+   * or across a recording gap (party-quest stage clears, quest turn-ins).
+   */
+  activeGained: number;
   lost: number;
   deaths: number;
   levelUps: number;
@@ -161,7 +168,7 @@ export type Session = {
   levelTo: number;
   name?: string;
   maps: MapShare[];
-  /** Best active EXP/h over any 5 and 60 minutes of the session. */
+  /** Best active EXP/h over any 5 and 60 minutes of active play in the session. */
   best5m: number | null;
   best60m: number | null;
 };
@@ -205,6 +212,7 @@ function summarise(run: Slice[]): Session {
   let wall = 0;
   let active = 0;
   let gained = 0;
+  let activeGained = 0;
   let lost = 0;
   let deaths = 0;
   let levelUps = 0;
@@ -212,6 +220,7 @@ function summarise(run: Slice[]): Session {
     wall += slice.wall;
     active += slice.active;
     gained += slice.gained;
+    activeGained += slice.activeGained;
     lost += slice.lost;
     deaths += slice.deaths;
     levelUps += slice.levelUps;
@@ -227,6 +236,7 @@ function summarise(run: Slice[]): Session {
     wall,
     active,
     gained,
+    activeGained,
     lost,
     deaths,
     levelUps,
@@ -239,7 +249,16 @@ function summarise(run: Slice[]): Session {
   };
 }
 
-/** The best active rate over any `windowSec` of wall-clock time in `run`. */
+/**
+ * The best active rate over any `windowSec` of active play in `run`.
+ *
+ * The window is measured in active seconds, not clock time. A clock-time
+ * window had to demand enough active play inside it to give a stable rate,
+ * and stop-and-go play (party quests) rarely met that, so a session's own
+ * rate could come out above its "best" 5 minutes. A session's rate is an
+ * average over stretches of active play, so its best stretch can no longer
+ * fall below it. `null` until the run has `windowSec` of active play.
+ */
 export function bestRate(run: Slice[], windowSec: number): number | null {
   let best: number | null = null;
   let start = 0;
@@ -248,13 +267,12 @@ export function bestRate(run: Slice[], windowSec: number): number | null {
   for (let end = 0; end < run.length; end += 1) {
     active += run[end].active;
     gained += run[end].activeGained;
-    while (run[end].t - run[start].t >= windowSec) {
+    while (start < end && active - run[start].active >= windowSec) {
       active -= run[start].active;
       gained -= run[start].activeGained;
       start += 1;
     }
-    const covered = run[end].t - (run[start].t - run[start].wall);
-    if (covered >= windowSec * 0.9 && active >= windowSec * 0.5) {
+    if (active >= windowSec) {
       const rate = (gained / active) * 3600;
       if (best === null || rate > best) best = rate;
     }

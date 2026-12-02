@@ -81,6 +81,25 @@ test("ten minutes without a gain start a new session", () => {
   assert.deepEqual(found[1].maps.map((share) => share.map), ["Other"]);
 });
 
+test("a lump gain after a pause is EXP gained but not active EXP", () => {
+  // Five minutes of steady play, a 60 s wait, then a 1,200 stage-clear bonus,
+  // then more steady play. The bonus counts in the session's EXP but not in
+  // its active rate, which would otherwise divide it by no time at all.
+  const rows = [
+    ...grind(0, 300, 0, 5, 10),
+    ...grind(301, 360, 600, 10_000, 0),
+    row(361, 1800),
+    ...grind(362, 660, 1800, 5, 10).slice(1),
+  ];
+  const [session] = sessions(slicesFromSamples(rows));
+  // The session's very first gain has no earlier gain to time it from, so it
+  // is a lump too: 1,200 + 10.
+  assert.equal(session.gained - session.activeGained, 1210);
+  const rate = (session.activeGained / session.active) * 3600;
+  assert.ok(Math.abs(rate - 7200) < 200, `active rate ${rate} should stay near 7,200/h`);
+  assert.ok(rate <= session.best5m! + 1, "the session rate does not exceed its best 5 minutes");
+});
+
 test("a different character starts a new session", () => {
   const rows = [...grind(0, 120, 0, 5, 10, { name: "A" }), ...grind(121, 240, 0, 5, 10, { name: "B" })];
   const found = sessions(slicesFromSamples(rows));

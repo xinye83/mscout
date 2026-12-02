@@ -431,7 +431,7 @@ export default function App() {
             <span>{sessionText}</span>
             <span>
               {session
-                ? `+${session.gained.toLocaleString()} exp${session.levelUps ? ` · +${session.levelUps} lv` : ""}${session.deaths ? ` · ${session.deaths} death${session.deaths > 1 ? "s" : ""} (−${session.lost.toLocaleString()})` : ""}`
+                ? `+${session.gained.toLocaleString()} exp${session.gained > session.activeGained ? ` (${(session.gained - session.activeGained).toLocaleString()} in lumps)` : ""}${session.levelUps ? ` · +${session.levelUps} lv` : ""}${session.deaths ? ` · ${session.deaths} death${session.deaths > 1 ? "s" : ""} (−${session.lost.toLocaleString()})` : ""}`
                 : ""}
             </span>
           </div>
@@ -441,7 +441,7 @@ export default function App() {
           </div>
           <RateChart
             points={rateData}
-            average={session && session.active > 0 ? (session.gained / session.active) * 3600 : null}
+            average={session && session.active > 0 ? (session.activeGained / session.active) * 3600 : null}
             markers={markers}
             height={110}
           />

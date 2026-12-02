@@ -234,7 +234,7 @@ export default function History() {
 
   const exportSessions = async () => {
     const text = csv(
-      ["start", "end", "character", "wall_s", "active_s", "exp_gained", "exp_per_active_hour", "exp_per_hour_with_breaks", "best_5m", "best_60m", "level_from", "level_to", "deaths", "exp_lost", "main_map"],
+      ["start", "end", "character", "wall_s", "active_s", "exp_gained", "exp_in_lumps", "exp_per_active_hour", "exp_per_hour_with_breaks", "best_5m", "best_60m", "level_from", "level_to", "deaths", "exp_lost", "main_map"],
       found.map((s) => [
         new Date(s.start * 1000).toISOString(),
         new Date(s.end * 1000).toISOString(),
@@ -242,7 +242,8 @@ export default function History() {
         s.wall,
         s.active,
         s.gained,
-        rate(s.gained, s.active)?.toFixed(0) ?? null,
+        s.gained - s.activeGained,
+        rate(s.activeGained, s.active)?.toFixed(0) ?? null,
         rate(s.gained, s.wall)?.toFixed(0) ?? null,
         s.best5m?.toFixed(0) ?? null,
         s.best60m?.toFixed(0) ?? null,
@@ -386,7 +387,11 @@ export default function History() {
                 <th>length</th>
                 <th>active</th>
                 <th>exp</th>
-                <th>rate</th>
+                <th title="EXP that came in lumps after a pause or a map change (stage clears, quest turn-ins). Counted in exp, left out of the active rate.">
+                  in lumps
+                </th>
+                <th title="EXP gained during active time, per active hour">rate</th>
+                <th title="All EXP over the whole session, pauses included">with breaks</th>
                 <th>best 5m</th>
                 <th>levels</th>
                 <th>deaths</th>
@@ -400,7 +405,11 @@ export default function History() {
                   <td>{formatDuration(s.end - s.start)}</td>
                   <td>{formatDuration(s.active)}</td>
                   <td>{s.gained.toLocaleString()}</td>
-                  <td>{formatRate(rate(s.gained, s.active))}</td>
+                  <td>
+                    {s.gained > s.activeGained ? (s.gained - s.activeGained).toLocaleString() : ""}
+                  </td>
+                  <td>{formatRate(rate(s.activeGained, s.active))}</td>
+                  <td>{formatRate(rate(s.gained, s.wall))}</td>
                   <td>{formatRate(s.best5m)}</td>
                   <td>
                     {s.levelFrom === s.levelTo ? s.levelTo : `${s.levelFrom}→${s.levelTo}`}

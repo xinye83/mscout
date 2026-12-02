@@ -22,6 +22,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   picks the instance could not tell `<10>` from `<13>`. The suffix is now
   compared pixel for pixel with the client's names drawn the way the game
   draws the label, before falling back to the shape comparison.
+- **A session's rate no longer beats its own best 5 minutes.** EXP that came
+  in lumps after a pause (party-quest stage clears, quest turn-ins) was added
+  to a session's rate but divided only by active time, so a party quest
+  could show 177k/h against a best 5 minutes of 95k/h. The session rate, the
+  overlay's dashed average and the CSV now use only EXP gained in active
+  time; the lumps are shown on their own ("in lumps" in History, on the
+  overlay's session line) and still count in EXP gained and the with-breaks
+  rate, which History now lists per session. The best 5 and 60 minutes are
+  measured over 5 and 60 minutes of active play rather than clock time, so
+  stop-and-go play is no longer left out of them.
 - **The History window scrolls.** With the sessions and maps tables it grew
   taller than the window and the bottom was cut off; it now has a scroll bar.
 

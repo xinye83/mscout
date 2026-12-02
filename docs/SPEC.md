@@ -197,7 +197,13 @@ changing one needs no re-recording (`src/stats.ts`, `history_index.rs`).
 - **Sessions** start at the first gain and end after **10 minutes** without one,
   or at a character switch. A session carries its wall and active time, EXP
   gained and lost, levels, deaths, per-map and level shares, and its best
-  active 5- and 60-minute rates.
+  rates over any 5 and 60 minutes of active play.
+- **A session's rate** is the EXP gained during active time over active
+  time, like every other rate. EXP that arrives in a lump after a pause or a
+  recording gap (a party-quest stage clear, a quest turn-in) counts in the
+  session's EXP and its with-breaks rate and is shown as "in lumps", but not
+  in the active rate: dividing it by active time it was not earned in made a
+  party quest's rate exceed its own best 5 minutes.
 - The overlay computes everything from rows the history recorded, and the
   History window from the index built from the same rows, so both agree.
 
