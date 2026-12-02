@@ -1,7 +1,6 @@
-// The History window's graph: the active EXP rate over the chosen range, with
-// the range's average as a dashed line. A slowdown shows as a dip; idle time
-// with no active play in the window leaves the line empty, and a period with
-// no recording is a break.
+// The History window's graph: the EXP rate over the chosen range, with the
+// range's average as a dashed line. A slowdown or idle time shows as a dip,
+// and a period with no recording is a break.
 
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
@@ -17,9 +16,9 @@ export type PointInfo = {
 };
 
 /**
- * One point of the graph. `rate` is the active EXP/h over the trailing
- * window, null when the window had too little active play. A `gap` point
- * marks a period with no recording.
+ * One point of the graph. `rate` is the EXP/h over the trailing window, null
+ * when the window had under a minute of recording. A `gap` point marks a
+ * period with no recording.
  */
 export type ChartPoint = { t: number; rate: number | null; gap?: boolean; info?: PointInfo };
 

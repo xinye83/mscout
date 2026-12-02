@@ -27,8 +27,8 @@ function rateWindow(days: number): { sec: number; label: string } {
 /** Minutes further apart than this are drawn as a break in the line. */
 const GAP_SEC = 180;
 
-/** A map counts in the per-map table once this much active time was spent there. */
-const MAP_MIN_ACTIVE = 300;
+/** A map counts in the per-map table once this much time was recorded there. */
+const MAP_MIN_TIME = 300;
 
 function toSlice(minute: HistoryMinute): Slice {
   return {
@@ -75,7 +75,7 @@ function band(level: number): string {
 type MapRow = {
   map: string;
   band: string;
-  active: number;
+  wall: number;
   gained: number;
   sessions: number;
   best: number | null;
@@ -91,23 +91,23 @@ function mapTable(found: Session[]): MapRow[] {
       const row = rows.get(key) ?? {
         map: mapName(share.map),
         band: band(share.level),
-        active: 0,
+        wall: 0,
         gained: 0,
         sessions: 0,
         best: null,
       };
-      row.active += share.active;
+      row.wall += share.wall;
       row.gained += share.gained;
       if (!seen.has(key)) row.sessions += 1;
       seen.add(key);
-      const shareRate = share.active >= MAP_MIN_ACTIVE ? rate(share.gained, share.active) : null;
+      const shareRate = share.wall >= MAP_MIN_TIME ? rate(share.gained, share.wall) : null;
       if (shareRate !== null && (row.best === null || shareRate > row.best)) row.best = shareRate;
       rows.set(key, row);
     }
   }
   return [...rows.values()]
-    .filter((row) => row.active >= MAP_MIN_ACTIVE)
-    .sort((a, b) => (rate(b.gained, b.active) ?? 0) - (rate(a.gained, a.active) ?? 0));
+    .filter((row) => row.wall >= MAP_MIN_TIME)
+    .sort((a, b) => (rate(b.gained, b.wall) ?? 0) - (rate(a.gained, a.wall) ?? 0));
 }
 
 function csv(header: string[], rows: (string | number | null)[][]): string {
@@ -189,8 +189,7 @@ export default function History() {
       gained: sum((s) => s.gained),
       active,
       wall,
-      activeRate: rate(sum((s) => s.activeGained), active),
-      withBreaks: rate(sum((s) => s.gained), wall),
+      rate: rate(sum((s) => s.gained), wall),
       deaths: sum((s) => s.deaths),
       lost: sum((s) => s.lost),
       levelUps: sum((s) => s.levelUps),
@@ -234,7 +233,7 @@ export default function History() {
 
   const exportSessions = async () => {
     const text = csv(
-      ["start", "end", "character", "wall_s", "active_s", "exp_gained", "exp_in_lumps", "exp_per_active_hour", "exp_per_hour_with_breaks", "best_5m", "best_60m", "level_from", "level_to", "deaths", "exp_lost", "main_map"],
+      ["start", "end", "character", "wall_s", "active_s", "exp_gained", "exp_per_hour", "best_5m", "best_60m", "level_from", "level_to", "deaths", "exp_lost", "main_map"],
       found.map((s) => [
         new Date(s.start * 1000).toISOString(),
         new Date(s.end * 1000).toISOString(),
@@ -242,8 +241,6 @@ export default function History() {
         s.wall,
         s.active,
         s.gained,
-        s.gained - s.activeGained,
-        rate(s.activeGained, s.active)?.toFixed(0) ?? null,
         rate(s.gained, s.wall)?.toFixed(0) ?? null,
         s.best5m?.toFixed(0) ?? null,
         s.best60m?.toFixed(0) ?? null,
@@ -292,8 +289,8 @@ export default function History() {
         <div>
           <h1>History</h1>
           <p className="muted">
-            Rates use active time (gains no more than 30 s apart); "with breaks" uses the whole
-            recorded time.
+            Rates are EXP gained over the time recorded, breaks included. Active time
+            (gains no more than 30 s apart) is shown for reference.
           </p>
         </div>
         <div className="presets">
@@ -345,16 +342,12 @@ export default function History() {
               <span className="l">exp gained</span>
             </div>
             <div>
-              <span className="k">{formatRate(summary.activeRate)}</span>
-              <span className="l">active rate</span>
+              <span className="k">{formatRate(summary.rate)}</span>
+              <span className="l">exp/h</span>
             </div>
             <div>
-              <span className="k">{formatRate(summary.withBreaks)}</span>
-              <span className="l">with breaks</span>
-            </div>
-            <div>
-              <span className="k">{formatDuration(summary.active)}</span>
-              <span className="l">active of {formatDuration(summary.wall)}</span>
+              <span className="k">{formatDuration(summary.wall)}</span>
+              <span className="l">recorded · {formatDuration(summary.active)} active</span>
             </div>
             <div>
               <span className="k">{found.length}</span>
@@ -370,13 +363,12 @@ export default function History() {
           <ExpChart
             samples={points}
             window={span.label}
-            average={summary.activeRate}
+            average={summary.rate}
             height={280}
           />
           <p className="muted small">
-            Active EXP/h over the last {span.label} at each point; the dashed line is the
-            range's active rate. The line is empty while idle and broken where nothing was
-            recorded.
+            EXP/h over the last {span.label} at each point; the dashed line is the range's
+            rate. Idle time pulls the line down; it breaks where nothing was recorded.
           </p>
 
           <h2>Sessions</h2>
@@ -387,11 +379,7 @@ export default function History() {
                 <th>length</th>
                 <th>active</th>
                 <th>exp</th>
-                <th title="EXP that came in lumps after a pause or a map change (stage clears, quest turn-ins). Counted in exp, left out of the active rate.">
-                  in lumps
-                </th>
-                <th title="EXP gained during active time, per active hour">rate</th>
-                <th title="All EXP over the whole session, pauses included">with breaks</th>
+                <th title="All EXP over the session's recorded time, pauses included">rate</th>
                 <th>best 5m</th>
                 <th>levels</th>
                 <th>deaths</th>
@@ -405,10 +393,6 @@ export default function History() {
                   <td>{formatDuration(s.end - s.start)}</td>
                   <td>{formatDuration(s.active)}</td>
                   <td>{s.gained.toLocaleString()}</td>
-                  <td>
-                    {s.gained > s.activeGained ? (s.gained - s.activeGained).toLocaleString() : ""}
-                  </td>
-                  <td>{formatRate(rate(s.activeGained, s.active))}</td>
                   <td>{formatRate(rate(s.gained, s.wall))}</td>
                   <td>{formatRate(s.best5m)}</td>
                   <td>
@@ -424,7 +408,7 @@ export default function History() {
           <h2>Maps</h2>
           {maps.length === 0 ? (
             <p className="muted small">
-              No map with five minutes of active play in this range.
+              No map with five minutes recorded in this range.
             </p>
           ) : (
             <table className="history-table">
@@ -432,7 +416,7 @@ export default function History() {
                 <tr>
                   <th>map</th>
                   <th>levels</th>
-                  <th>active</th>
+                  <th>time</th>
                   <th>rate</th>
                   <th>best session</th>
                   <th>sessions</th>
@@ -443,8 +427,8 @@ export default function History() {
                   <tr key={`${row.map}-${row.band}`}>
                     <td>{row.map}</td>
                     <td>{row.band}</td>
-                    <td>{formatDuration(row.active)}</td>
-                    <td>{formatRate(rate(row.gained, row.active))}</td>
+                    <td>{formatDuration(row.wall)}</td>
+                    <td>{formatRate(rate(row.gained, row.wall))}</td>
                     <td>{formatRate(row.best)}</td>
                     <td>{row.sessions}</td>
                   </tr>
@@ -496,7 +480,7 @@ export default function History() {
 }
 
 function mainMap(session: Session): string {
-  const best = [...session.maps].sort((a, b) => b.active - a.active)[0];
+  const best = [...session.maps].sort((a, b) => b.wall - a.wall)[0];
   return best ? mapName(best.map) : "";
 }
 

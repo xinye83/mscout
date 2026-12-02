@@ -173,37 +173,30 @@ hotkey another app holds).
 Rates are EXP per hour from recorded rows; windows are view parameters, so
 changing one needs no re-recording (`src/stats.ts`, `history_index.rs`).
 
-- **Active time** is the time between two gains at most **30 s** apart. A longer
-  wait is a break: it is not active time, and the gain that ends it restarts
-  the clock rather than counting. Gaps of more than 5 s between rows are not
-  recording and never count.
-- **Active rates** (the headline): EXP gained during active time ÷ active time,
-  over the last **1, 5 and 30 minutes** of wall-clock time. A window shows once
-  the run covers it and holds at least a minute of active time; before that it
-  is `—`.
-- **With breaks**: the session's EXP ÷ its whole recorded time. Idle drags this
-  one down, by design; it answers "how much per hour of my evening".
+- **Rates** are EXP gained ÷ the clock time recorded: pauses, shopping and
+  party-quest waits all count, so a rate is what an hour of play actually
+  earns. The headline rates cover the last **1, 5 and 30 minutes**; a window
+  shows once the run covers it and holds at least a minute of recording, and
+  is `—` before that. Gaps of more than 5 s between rows are not recording and
+  never count. (0.11 divided the headline by active time instead; see D36.)
+- **Active time**, the time between two gains at most **30 s** apart, is still
+  measured and shown beside the recorded time, for reference. No rate uses it.
 - Cumulative EXP is stitched through level boundaries with the EXP table, so a
   level-up never looks like a reset. EXP lost at a recorded death is counted as
   lost, not as a negative gain.
-- **ETA** = `(exp_required(level) − exp_in_level) / active_rate_5m`, with a
-  range from the session's 20th and 80th percentile minute rates once ten
-  minutes of the session had gains, and a with-breaks ETA from the session's
-  wall-clock rate. No ETA after 2 minutes without a gain.
-- **%/h** is the 5-minute active rate as a share of the current level.
+- **ETA** = `(exp_required(level) − exp_in_level) / rate_5m`, with a range
+  from the session's 20th and 80th percentile minute rates once ten minutes
+  of the session had gains, and a second ETA at the session's rate. No ETA
+  after 2 minutes without a gain.
+- **%/h** is the 5-minute rate as a share of the current level.
 - **Kills** are estimated from the typical gain (the median of the last
   5 minutes' gains, when at least 8 gains mostly agree): kills/h and kills to
   level. Mixed gains (party, quests, several monsters) give no estimate.
 - **Sessions** start at the first gain and end after **10 minutes** without one,
   or at a character switch. A session carries its wall and active time, EXP
   gained and lost, levels, deaths, per-map and level shares, and its best
-  rates over any 5 and 60 minutes of active play.
-- **A session's rate** is the EXP gained during active time over active
-  time, like every other rate. EXP that arrives in a lump after a pause or a
-  recording gap (a party-quest stage clear, a quest turn-in) counts in the
-  session's EXP and its with-breaks rate and is shown as "in lumps", but not
-  in the active rate: dividing it by active time it was not earned in made a
-  party quest's rate exceed its own best 5 minutes.
+  rates over any 5 and 60 minutes of recording. Its rate is its EXP over its
+  recorded time, so its best 5 minutes are never below it.
 - The overlay computes everything from rows the history recorded, and the
   History window from the index built from the same rows, so both agree.
 
@@ -216,12 +209,12 @@ default**, so every click reaches the game; it becomes clickable while the
 cursor is over it, or by hotkey.
 
 - Collapsed: state dot, map (wrapped, never cut), name and job, level and
-  percentage, an EXP bar, the 5-minute active rate and the ETA, plus any of
-  %/h, session, with breaks and kills the player picked.
+  percentage, an EXP bar, the 5-minute rate and the ETA, plus any of %/h,
+  session, session rate and kills the player picked.
 - Expanded: the 1/5/30-minute rates, %/h, the ETA with its range, the
-  with-breaks rate and ETA, the running session (length, active time, EXP,
+  session rate and its ETA, the running session (length, active time, EXP,
   levels, deaths and EXP lost), kills, the best 5 minutes, and a graph of the
-  5-minute active rate over the last hour with the session average and markers
+  5-minute rate over the last hour with the session rate and markers
   for deaths, level-ups and map changes.
 - Tabular figures, so changing digits do not shift the layout.
 - Placed outside the game window at its top-right corner; a dragged position
@@ -242,9 +235,9 @@ source of truth, and the window never edits them (the repair button aside, §6).
 - Ranges of 1, 7 and 30 days and all time, read from the history index
   (DATA.md). One character at a time, picked when the range holds several.
 - A summary (EXP, active rate, with breaks, active and recorded time, sessions,
-  levels, deaths), an active EXP rate chart (a trailing 5-minute, 15-minute or
-  1-hour window for the 1-day, 7-day and longer ranges, with the range's active
-  rate dashed), a sessions table, a per-map table
+  levels, deaths), an EXP rate chart (a trailing 5-minute, 15-minute or
+  1-hour window for the 1-day, 7-day and longer ranges, with the range's rate
+  dashed), a sessions table, a per-map table
   by level band ranked by active rate with the best session there, and CSV
   export of sessions and minutes.
 - Zoom and custom ranges are open work in the roadmap.

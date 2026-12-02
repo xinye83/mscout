@@ -1,4 +1,4 @@
-// The overlay's graph: the active EXP rate over the last hour, with the
+// The overlay's graph: the EXP rate over the last hour, with the
 // session's average as a dashed line and deaths, level-ups and map changes
 // marked. A rate shows a slowdown as a dip; the cumulative curve it replaces
 // only ever rose, so the rate was its slope and idle a flat stretch.

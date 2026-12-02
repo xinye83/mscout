@@ -385,6 +385,8 @@ handled yet. Accuracy on the 42-case corpus: all exact (ACCURACY.md).
 
 ## D35 — Active-time rates, sessions, and a derived history index
 
+*Rates superseded by D36:* rates use clock time again; sessions and the index stay.
+
 Every other MSCW tracker (Leafline, the beanguri overlay, MesoVibe,
 maple-exp-overlay) and most WoW XP trackers separate time spent gaining from
 breaks, keep sessions, and break rates down per map; MScout's wall-clock rate
@@ -407,3 +409,23 @@ numbers; sessions, bests and per-map figures are computed when read, so a rule
 change needs no migration of recorded data, only an index rebuild (bump
 `SCHEMA_VERSION`).
 
+## D36 — Rates are EXP over recorded clock time
+
+Dividing by active time (D35) left out every pause, and with it the EXP that
+arrives after one: a party quest's stage-clear and bonus EXP came in lumps
+after waits longer than 30 s. Counting those lumps against active time made a
+session's rate exceed its own best 5 minutes (177k/h against 95k/h); leaving
+them out hid EXP the player really earned. The player asked for EXP/h without
+active time.
+
+Decision: every rate (the 1/5/30-minute headline, the session rate, the best
+5 and 60 minutes, the per-map rates, the spread behind the ETA range and both
+graphs) is EXP gained ÷ recorded clock time. The separate "with breaks" rate
+is gone, since it is now the same number; its overlay field shows the
+session rate. Active time is still measured and shown for reference, and still
+picks the gains the kill estimate trusts.
+
+Consequences: idle time pulls the rates down, as the player wants; a best
+window is a stretch of recording, so a session's rate is an average of such
+stretches and never exceeds its best one. Nothing recorded changes, and the
+index keeps both wall and active sums, so no rebuild is needed.

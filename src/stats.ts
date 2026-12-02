@@ -1,4 +1,9 @@
-// Active time, sessions and the estimates built on them (SPEC §7).
+// Rates, sessions and the estimates built on them (SPEC §7).
+//
+// Every EXP/h is EXP gained over the clock time recorded: pauses, shopping
+// and party-quest waits count, so a rate is what the hour actually earned.
+// Active time (gains no more than IDLE_PAUSE apart) is still measured and
+// shown, but no rate is divided by it.
 //
 // Everything here works on slices: one per recorded row for the overlay, or
 // one per character-minute from the history index for long ranges. Both carry
@@ -13,8 +18,8 @@ import type { Sample } from "./types";
 export const RECORDING_GAP = 5;
 /**
  * Two gains at most this far apart are one stretch of play: the time between
- * them is active. A longer wait is a break, and the gain that ends it restarts
- * the clock instead of counting (as the beanguri overlay does).
+ * them is active. A longer wait is a break. Active time is reported, and it
+ * picks the gains the kill estimate trusts; rates use clock time.
  */
 export const IDLE_PAUSE = 30;
 /** No gain for this long ends a session. */
@@ -125,19 +130,20 @@ function trailing(slices: Slice[], windowSec: number): Slice[] {
 }
 
 /**
- * EXP per hour of active time over the last `windowSec` of wall-clock time.
- * `null` until the run covers the window and has at least a minute (or the
- * whole window, if shorter) of active time in it.
+ * EXP per hour over the last `windowSec` of recorded time: everything gained
+ * in the window over the time it covers. `null` until the run covers the
+ * window and has at least a minute (or the whole window, if shorter) of
+ * recording in it.
  */
-export function activeRate(slices: Slice[], windowSec: number): number | null {
+export function windowRate(slices: Slice[], windowSec: number): number | null {
   const last = slices.at(-1);
   const first = slices[0];
   if (!last || !first || last.t - (first.t - first.wall) < windowSec) return null;
   const window = trailing(slices, windowSec);
-  const active = window.reduce((sum, slice) => sum + slice.active, 0);
-  if (active < Math.min(60, windowSec)) return null;
-  const gained = window.reduce((sum, slice) => sum + slice.activeGained, 0);
-  return (gained / active) * 3600;
+  const wall = window.reduce((sum, slice) => sum + slice.wall, 0);
+  if (wall < Math.min(60, windowSec)) return null;
+  const gained = window.reduce((sum, slice) => sum + slice.gained, 0);
+  return (gained / wall) * 3600;
 }
 
 /** Percent of the current level per hour at `ratePerHour`. */
@@ -153,14 +159,8 @@ export type Session = {
   /** Wall-clock seconds while recording, breaks included. */
   wall: number;
   active: number;
-  /** All EXP gained, lump gains included. */
+  /** All EXP gained. The session's rate is this over `wall`. */
   gained: number;
-  /**
-   * EXP gained during active time: what the session's rate is built from,
-   * like every other rate. The rest of `gained` came in lumps after a pause
-   * or across a recording gap (party-quest stage clears, quest turn-ins).
-   */
-  activeGained: number;
   lost: number;
   deaths: number;
   levelUps: number;
@@ -168,12 +168,13 @@ export type Session = {
   levelTo: number;
   name?: string;
   maps: MapShare[];
-  /** Best active EXP/h over any 5 and 60 minutes of active play in the session. */
+  /** Best EXP/h over any 5 and 60 minutes of recorded time in the session. */
   best5m: number | null;
   best60m: number | null;
 };
 
-export type MapShare = { map: string; level: number; active: number; gained: number };
+/** Recorded time and EXP gained on one map at one level. */
+export type MapShare = { map: string; level: number; wall: number; gained: number };
 
 /**
  * Split slices into sessions: a new one starts after SESSION_BREAK without a
@@ -212,7 +213,6 @@ function summarise(run: Slice[]): Session {
   let wall = 0;
   let active = 0;
   let gained = 0;
-  let activeGained = 0;
   let lost = 0;
   let deaths = 0;
   let levelUps = 0;
@@ -220,14 +220,13 @@ function summarise(run: Slice[]): Session {
     wall += slice.wall;
     active += slice.active;
     gained += slice.gained;
-    activeGained += slice.activeGained;
     lost += slice.lost;
     deaths += slice.deaths;
     levelUps += slice.levelUps;
     const key = `${slice.map}\u0000${slice.lv}`;
-    const share = maps.get(key) ?? { map: slice.map, level: slice.lv, active: 0, gained: 0 };
-    share.active += slice.active;
-    share.gained += slice.activeGained;
+    const share = maps.get(key) ?? { map: slice.map, level: slice.lv, wall: 0, gained: 0 };
+    share.wall += slice.wall;
+    share.gained += slice.gained;
     maps.set(key, share);
   }
   return {
@@ -236,44 +235,39 @@ function summarise(run: Slice[]): Session {
     wall,
     active,
     gained,
-    activeGained,
     lost,
     deaths,
     levelUps,
     levelFrom: first.lv - first.levelUps,
     levelTo: last.lv,
     name: first.name,
-    maps: [...maps.values()].filter((share) => share.active > 0),
+    maps: [...maps.values()].filter((share) => share.wall > 0),
     best5m: bestRate(run, 300),
     best60m: bestRate(run, 3600),
   };
 }
 
 /**
- * The best active rate over any `windowSec` of active play in `run`.
- *
- * The window is measured in active seconds, not clock time. A clock-time
- * window had to demand enough active play inside it to give a stable rate,
- * and stop-and-go play (party quests) rarely met that, so a session's own
- * rate could come out above its "best" 5 minutes. A session's rate is an
- * average over stretches of active play, so its best stretch can no longer
- * fall below it. `null` until the run has `windowSec` of active play.
+ * The best rate over any `windowSec` of recorded time in `run`: the most EXP
+ * gained in that much recording. A session's rate is an average over such
+ * stretches, so its best one is never below it. `null` until the run has
+ * `windowSec` of recording.
  */
 export function bestRate(run: Slice[], windowSec: number): number | null {
   let best: number | null = null;
   let start = 0;
-  let active = 0;
+  let wall = 0;
   let gained = 0;
   for (let end = 0; end < run.length; end += 1) {
-    active += run[end].active;
-    gained += run[end].activeGained;
-    while (start < end && active - run[start].active >= windowSec) {
-      active -= run[start].active;
-      gained -= run[start].activeGained;
+    wall += run[end].wall;
+    gained += run[end].gained;
+    while (start < end && wall - run[start].wall >= windowSec) {
+      wall -= run[start].wall;
+      gained -= run[start].gained;
       start += 1;
     }
-    if (active >= windowSec) {
-      const rate = (gained / active) * 3600;
+    if (wall >= windowSec) {
+      const rate = (gained / wall) * 3600;
       if (best === null || rate > best) best = rate;
     }
   }
@@ -281,22 +275,22 @@ export function bestRate(run: Slice[], windowSec: number): number | null {
 }
 
 /**
- * The spread of the session's minute-by-minute active rate: the 20th and 80th
+ * The spread of the session's minute-by-minute rate: the 20th and 80th
  * percentiles, once at least ten minutes had a gain. An ETA range comes from
  * these.
  */
 export function rateSpread(run: Slice[]): { low: number; high: number } | null {
-  const minutes = new Map<number, { active: number; gained: number }>();
+  const minutes = new Map<number, { wall: number; gained: number }>();
   for (const slice of run) {
     const minute = Math.floor(slice.t / 60);
-    const bucket = minutes.get(minute) ?? { active: 0, gained: 0 };
-    bucket.active += slice.active;
-    bucket.gained += slice.activeGained;
+    const bucket = minutes.get(minute) ?? { wall: 0, gained: 0 };
+    bucket.wall += slice.wall;
+    bucket.gained += slice.gained;
     minutes.set(minute, bucket);
   }
   const rates = [...minutes.values()]
-    .filter((bucket) => bucket.active >= 20)
-    .map((bucket) => (bucket.gained / bucket.active) * 3600)
+    .filter((bucket) => bucket.wall >= 20)
+    .map((bucket) => (bucket.gained / bucket.wall) * 3600)
     .sort((a, b) => a - b);
   if (rates.length < 10) return null;
   const at = (q: number) => rates[Math.min(rates.length - 1, Math.floor(q * rates.length))];
@@ -327,21 +321,21 @@ export function typicalGain(slices: Slice[], windowSec = 300): number | null {
   return close >= gains.length * 0.6 ? median : null;
 }
 
-/** The rate behind each slice's 5-minute window, for the overlay's graph. */
+/** The rate behind each slice's trailing window, for the rate graphs. */
 export function rateSeries(slices: Slice[], windowSec = 300): { t: number; rate: number | null }[] {
   const out: { t: number; rate: number | null }[] = [];
   let start = 0;
-  let active = 0;
+  let wall = 0;
   let gained = 0;
   for (let end = 0; end < slices.length; end += 1) {
-    active += slices[end].active;
-    gained += slices[end].activeGained;
+    wall += slices[end].wall;
+    gained += slices[end].gained;
     while (slices[end].t - slices[start].t >= windowSec) {
-      active -= slices[start].active;
-      gained -= slices[start].activeGained;
+      wall -= slices[start].wall;
+      gained -= slices[start].gained;
       start += 1;
     }
-    out.push({ t: slices[end].t, rate: active >= 60 ? (gained / active) * 3600 : null });
+    out.push({ t: slices[end].t, rate: wall >= 60 ? (gained / wall) * 3600 : null });
   }
   return out;
 }

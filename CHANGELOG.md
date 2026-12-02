@@ -22,16 +22,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   picks the instance could not tell `<10>` from `<13>`. The suffix is now
   compared pixel for pixel with the client's names drawn the way the game
   draws the label, before falling back to the shape comparison.
-- **A session's rate no longer beats its own best 5 minutes.** EXP that came
-  in lumps after a pause (party-quest stage clears, quest turn-ins) was added
-  to a session's rate but divided only by active time, so a party quest
-  could show 177k/h against a best 5 minutes of 95k/h. The session rate, the
-  overlay's dashed average and the CSV now use only EXP gained in active
-  time; the lumps are shown on their own ("in lumps" in History, on the
-  overlay's session line) and still count in EXP gained and the with-breaks
-  rate, which History now lists per session. The best 5 and 60 minutes are
-  measured over 5 and 60 minutes of active play rather than clock time, so
-  stop-and-go play is no longer left out of them.
 - **The History window scrolls.** With the sessions and maps tables it grew
   taller than the window and the bottom was cut off; it now has a scroll bar.
 
@@ -52,11 +42,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   session average and any death, level-up or map change there.
 
 ### Changed
-- **The History graph shows the EXP rate.** It plots the active EXP/h at each
+- **EXP/h is EXP over clock time.** Every rate (the 1, 5 and 30-minute
+  rates, the session rate, the best 5 and 60 minutes, the per-map rates and
+  both graphs) is now the EXP gained over the time recorded, pauses
+  included, instead of over active time only. EXP that arrives in lumps,
+  such as party-quest stage clears and quest turn-ins, now counts normally,
+  and a session's rate can no longer exceed its best 5 minutes. The separate
+  "with breaks" rate is gone, since it is now the same number: the overlay
+  shows the session rate in its place, and History lists recorded time with
+  the active time beside it.
+- **The History graph shows the EXP rate.** It plots the EXP/h at each
   point instead of the EXP gained so far, so slow stretches show as dips rather
   than a flatter slope. Each point covers the last 5 minutes on the 1-day
   range, 15 minutes on 7 days and an hour on longer ranges, and the range's
-  active rate is drawn as a dashed line.
+  rate is drawn as a dashed line.
 
 ### Removed
 - **Leftovers of the old full-size reader.** Every UI Size is read on the 1x

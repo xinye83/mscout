@@ -4,7 +4,6 @@ import { listen } from "@tauri-apps/api/event";
 import type { CaptureStatus, Profile, Sample, TargetStatus } from "./types";
 import { currentCharacterRun, formatDuration, formatRate, total } from "./rates";
 import {
-  activeRate,
   percentRate,
   rateSeries,
   rateSpread,
@@ -13,6 +12,7 @@ import {
   SESSION_BREAK,
   slicesFromSamples,
   typicalGain,
+  windowRate,
 } from "./stats";
 import { expRequired } from "./expTable";
 import RateChart, { type Marker } from "./RateChart";
@@ -24,7 +24,9 @@ const MAX_SAMPLES = 21_600;
 const FIELDS = {
   pct: "%/h",
   session: "session",
-  breaks: "with breaks",
+  // Stored as "breaks" since the with-breaks rate it replaced, so a saved
+  // choice carries over.
+  breaks: "session rate",
   kills: "kills",
 } as const;
 type Field = keyof typeof FIELDS;
@@ -178,11 +180,11 @@ export default function App() {
   const slices = useMemo(() => slicesFromSamples(charted), [charted]);
   const derived = useMemo(() => {
     if (!current) return null;
-    // Rates use active time (SPEC §7): time between gains at most 30 s apart.
-    // A window shows once the run covers it.
-    const rate1 = activeRate(slices, 60);
-    const rate5 = activeRate(slices, 300);
-    const rate30 = activeRate(slices, 1800);
+    // Rates are EXP over recorded clock time (SPEC §7), breaks included. A
+    // window shows once the run covers it.
+    const rate1 = windowRate(slices, 60);
+    const rate5 = windowRate(slices, 300);
+    const rate30 = windowRate(slices, 1800);
     const gainAt = lastGainAt(charted);
     const idle = gainAt === null || current.t - gainAt > 120;
     // The session still going: its last gain is within the session break.
@@ -190,7 +192,7 @@ export default function App() {
     const session = last && current.t - last.end <= SESSION_BREAK ? last : null;
     const sessionSlices = session ? slices.filter((slice) => slice.t >= session.start) : [];
     const spread = session ? rateSpread(sessionSlices) : null;
-    const withBreaks = session && session.wall > 0 ? (session.gained / session.wall) * 3600 : null;
+    const sessionRate = session && session.wall > 0 ? (session.gained / session.wall) * 3600 : null;
     const typical = typicalGain(slices);
     const req = expRequired(current.lv);
     const eta = idle ? null : secondsToLevel(current.lv, current.exp, rate5);
@@ -208,8 +210,8 @@ export default function App() {
               high: secondsToLevel(current.lv, current.exp, spread.low),
             }
           : null,
-      etaWithBreaks: idle ? null : secondsToLevel(current.lv, current.exp, withBreaks),
-      withBreaks,
+      etaSession: idle ? null : secondsToLevel(current.lv, current.exp, sessionRate),
+      sessionRate,
       pctRate: percentRate(current.lv, rate5),
       session,
       killsPerHour: typical && rate5 ? rate5 / typical : null,
@@ -329,7 +331,7 @@ export default function App() {
   const extras: Record<Field, string> = {
     pct: pctRateText(derived?.pctRate),
     session: sessionText,
-    breaks: `with breaks ${rateText(derived?.withBreaks)} · ${etaText(derived?.etaWithBreaks)}`,
+    breaks: `session ${rateText(derived?.sessionRate)} · ${etaText(derived?.etaSession)}`,
     kills: killsText,
   };
 
@@ -424,14 +426,14 @@ export default function App() {
             </span>
           </div>
           <div className="sub">
-            <span>with breaks {rateText(derived?.withBreaks)}</span>
-            <span>eta {etaText(derived?.etaWithBreaks)}</span>
+            <span>session {rateText(derived?.sessionRate)}</span>
+            <span>eta {etaText(derived?.etaSession)}</span>
           </div>
           <div className="sub session">
             <span>{sessionText}</span>
             <span>
               {session
-                ? `+${session.gained.toLocaleString()} exp${session.gained > session.activeGained ? ` (${(session.gained - session.activeGained).toLocaleString()} in lumps)` : ""}${session.levelUps ? ` · +${session.levelUps} lv` : ""}${session.deaths ? ` · ${session.deaths} death${session.deaths > 1 ? "s" : ""} (−${session.lost.toLocaleString()})` : ""}`
+                ? `+${session.gained.toLocaleString()} exp${session.levelUps ? ` · +${session.levelUps} lv` : ""}${session.deaths ? ` · ${session.deaths} death${session.deaths > 1 ? "s" : ""} (−${session.lost.toLocaleString()})` : ""}`
                 : ""}
             </span>
           </div>
@@ -441,7 +443,7 @@ export default function App() {
           </div>
           <RateChart
             points={rateData}
-            average={session && session.active > 0 ? (session.activeGained / session.active) * 3600 : null}
+            average={derived?.sessionRate ?? null}
             markers={markers}
             height={110}
           />

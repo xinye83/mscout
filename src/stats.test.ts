@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  activeRate,
   bestRate,
   IDLE_PAUSE,
   rateSpread,
   sessions,
   slicesFromSamples,
   typicalGain,
+  windowRate,
 } from "./stats.ts";
 import type { Sample } from "./types.ts";
 
@@ -26,13 +26,13 @@ function grind(from: number, to: number, start: number, every: number, each: num
   return rows;
 }
 
-test("steady gains count as active time and give their rate", () => {
+test("steady gains count as active time, and the rate is EXP over clock time", () => {
   const slices = slicesFromSamples(grind(0, 600, 0, 5, 10));
   const active = slices.reduce((sum, slice) => sum + slice.active, 0);
   // The first gain has no gain before it to measure from.
   assert.equal(active, 595);
   // 10 EXP every 5 s is 7,200 an hour.
-  assert.equal(Math.round(activeRate(slices, 300)!), 7200);
+  assert.equal(Math.round(windowRate(slices, 300)!), 7200);
 });
 
 test("a break longer than the pause is not active time", () => {
@@ -55,7 +55,7 @@ test("waits up to the pause count, longer ones do not", () => {
 
 test("a rate needs the window covered", () => {
   const slices = slicesFromSamples(grind(0, 200, 0, 5, 10));
-  assert.equal(activeRate(slices, 300), null);
+  assert.equal(windowRate(slices, 300), null);
 });
 
 test("a recording gap breaks the stretch", () => {
@@ -81,10 +81,17 @@ test("ten minutes without a gain start a new session", () => {
   assert.deepEqual(found[1].maps.map((share) => share.map), ["Other"]);
 });
 
-test("a lump gain after a pause is EXP gained but not active EXP", () => {
+test("a pause counts in the rate", () => {
+  // Five minutes at 7,200/h, then five idle minutes: the last 10 minutes
+  // earned 600 EXP, which is 3,600/h, not the 7,200/h of the active part.
+  const rows = [...grind(0, 300, 0, 5, 10), ...grind(301, 600, 600, 10_000, 0)];
+  const rate = windowRate(slicesFromSamples(rows), 600)!;
+  assert.ok(Math.abs(rate - 3600) < 50, `rate ${rate}`);
+});
+
+test("a lump gain after a pause counts in the session rate, within its best 5 minutes", () => {
   // Five minutes of steady play, a 60 s wait, then a 1,200 stage-clear bonus,
-  // then more steady play. The bonus counts in the session's EXP but not in
-  // its active rate, which would otherwise divide it by no time at all.
+  // then more steady play. The bonus is EXP earned in the session's time.
   const rows = [
     ...grind(0, 300, 0, 5, 10),
     ...grind(301, 360, 600, 10_000, 0),
@@ -92,11 +99,9 @@ test("a lump gain after a pause is EXP gained but not active EXP", () => {
     ...grind(362, 660, 1800, 5, 10).slice(1),
   ];
   const [session] = sessions(slicesFromSamples(rows));
-  // The session's very first gain has no earlier gain to time it from, so it
-  // is a lump too: 1,200 + 10.
-  assert.equal(session.gained - session.activeGained, 1210);
-  const rate = (session.activeGained / session.active) * 3600;
-  assert.ok(Math.abs(rate - 7200) < 200, `active rate ${rate} should stay near 7,200/h`);
+  assert.equal(session.gained, rows.at(-1)!.exp);
+  const rate = (session.gained / session.wall) * 3600;
+  assert.ok(Math.abs(rate - 13_350) < 300, `session rate ${rate}`);
   assert.ok(rate <= session.best5m! + 1, "the session rate does not exceed its best 5 minutes");
 });
 
