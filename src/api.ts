@@ -55,6 +55,7 @@ export const resizeOverlay = (args: { height: number }) => invoke<void>("resize_
 // Windows
 export const openCalibration = () => invoke<void>("open_calibration");
 export const openTargetWindow = () => invoke<void>("open_target_window");
+export const openHistory = () => invoke<void>("open_history_window");
 
 // Game window target
 export const listWindows = () => invoke<WindowInfo[]>("list_windows");

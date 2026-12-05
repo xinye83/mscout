@@ -294,6 +294,12 @@ fn open_history<R: Runtime>(app: &AppHandle<R>) {
     });
 }
 
+/// The overlay's History button.
+#[tauri::command]
+fn open_history_window<R: Runtime>(app: AppHandle<R>) {
+    open_history(&app);
+}
+
 fn open_history_on_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("history") {
         let _ = window.unminimize();
@@ -469,6 +475,7 @@ pub fn run() {
             calibration::open_calibration,
             repair_history,
             delete_character_history,
+            open_history_window,
             engine::get_profile,
             profile::list_profiles,
             profile::active_profile,

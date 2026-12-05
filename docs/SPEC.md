@@ -208,14 +208,25 @@ A frameless, always-on-top window composited by Windows. **Click-through by
 default**, so every click reaches the game; it becomes clickable while the
 cursor is over it, or by hotkey.
 
-- Collapsed: state dot, map (wrapped, never cut), name and job, level and
-  percentage, an EXP bar, the 5-minute rate and the ETA, plus any of %/h,
-  session, session rate and kills the player picked.
-- Expanded: the 5- and 30-minute rates, %/h, the ETA with its range, the
-  session rate and its ETA, the running session (length, active time, EXP,
-  levels, deaths and EXP lost), kills, the best 5 minutes, and a graph of the
-  5-minute rate over the last hour with the session rate and markers
-  for deaths, level-ups and map changes.
+- Collapsed: state dot, map (wrapped, never cut) with a drag grip, street,
+  "name · job", level and percentage, an 8 px EXP bar, the 5-minute rate and
+  the time to the next level ("1h 23m to Lv 41", or "paused · no EXP for
+  12m" while idle), plus any of %/h, session, session rate and kills the
+  player picked. Buttons: More / Less, History, and ⋯.
+- Expanded: three labelled groups. **Pace**: last 5 min, last 30 min, this
+  session with its best 5 minutes, level per hour, kills. **Time to Lv N**,
+  with the EXP left: at the 5-minute pace (with its range) and at the session
+  pace. **Session**: length and active time, EXP, levels, deaths and EXP
+  lost. Then a 70 px graph of the 5-minute rate over the last hour with the
+  session rate dashed and markers for deaths, level-ups and map changes (map
+  changes within a minute merge into one).
+- ⋯ opens the game window choice, Calibrate, the fields shown when
+  collapsed, and the hotkeys.
+- One status line under everything, a button to the fix: the game picker
+  when no game is attached, Calibration for a misread.
+- Sizes: no text under 11 px, figures at 16 px, buttons 24 px tall.
+- Colour: green only for "reading OK" and the bar; the rate is white; blue
+  for needs setup, yellow for a misread, red for no game.
 - Tabular figures, so changing digits do not shift the layout.
 - Placed outside the game window at its top-right corner; a dragged position
   is remembered until the player resets it.

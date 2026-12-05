@@ -67,6 +67,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   session average and any death, level-up or map change there.
 
 ### Changed
+- **A clearer overlay.** Every figure is labelled and none appears twice:
+  the ETA says "to Lv 41" (or "paused" while idle), and the expanded view
+  groups its figures under Pace, Time to Lv N (with the EXP left) and
+  Session. Text is 11 px or larger and the main figures 16 px; buttons are
+  24 px tall with visible outlines; the EXP bar is thicker and its empty part
+  visible. History has its own button; the game window, Calibrate, the
+  collapsed-view fields and the hotkeys moved into a ⋯ menu. The status line
+  is a button to the fix. The rate is white (green now only means reading
+  OK), "needs setup" has its own blue, map changes within a minute show as
+  one marker, and the graph's time axis drops the date.
 - **EXP/h is EXP over clock time.** Every rate (the 5 and 30-minute
   rates, the session rate, the best 5 and 60 minutes, the per-map rates and
   both graphs) is now the EXP gained over the time recorded, pauses

@@ -14,9 +14,9 @@
       {
         "label": "main",
         "title": "MScout",
-        "width": 300,
-        "height": 140,
-        "minWidth": 240,
+        "width": 320,
+        "height": 200,
+        "minWidth": 280,
         "minHeight": 60,
         "resizable": true,
         "decorations": false,

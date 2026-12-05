@@ -53,10 +53,10 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
   useEffect(() => {
     if (!host.current) return;
     const axis = {
-      stroke: "#64748b",
+      stroke: "#94a3b8",
       grid: { stroke: "rgba(100,116,139,0.15)" },
       ticks: { stroke: "rgba(100,116,139,0.25)" },
-      font: "10px Segoe UI",
+      font: "11px Segoe UI",
     };
     const options: uPlot.Options = {
       width: host.current.clientWidth,
@@ -78,7 +78,19 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
       ],
       legend: { show: false },
       scales: { x: { time: true }, y: { auto: true, range: (_u, _min, max) => [0, Math.max(1, max) * 1.1] } },
-      axes: [axis, { ...axis, size: 44, values: (_u, splits) => splits.map((v) => compact(v)) }],
+      axes: [
+        {
+          ...axis,
+          // Times only: on a one-hour graph the date uPlot adds under the
+          // first tick is noise.
+          values: (_u, splits) =>
+            splits.map((v) =>
+              new Date(v * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+            ),
+        },
+        // At 70 px tall the default spacing leaves room only for "0".
+        { ...axis, size: 44, space: 18, values: (_u, splits) => splits.map((v) => compact(v)) },
+      ],
       series: [
         {},
         { stroke: "#4ade80", width: 2, fill: "rgba(74,222,128,0.08)", spanGaps: false },

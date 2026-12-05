@@ -210,6 +210,10 @@ export default function App() {
             }
           : null,
       etaSession: idle ? null : secondsToLevel(current.lv, current.exp, sessionRate),
+      // Seconds since the last gain, while idle: "no EXP for 3 min".
+      idleFor: idle && gainAt !== null ? current.t - gainAt : idle ? null : 0,
+      idle,
+      expLeft: req ? Math.max(0, req.value - current.exp) : null,
       sessionRate,
       pctRate: percentRate(current.lv, rate5),
       session,
@@ -223,13 +227,17 @@ export default function App() {
   }, [charted, slices]);
   const markers = useMemo(() => {
     const out: Marker[] = [];
+    let lastMapAt = -Infinity;
     for (let i = 1; i < charted.length; i += 1) {
       const [a, b] = [charted[i - 1], charted[i]];
       if (b.event === "death") out.push({ t: b.t, kind: "death" });
       if (b.lv > a.lv) out.push({ t: b.t, kind: "level" });
       const known = (sample: Sample) => !sample.mapHidden && sample.map !== "unknown";
       if (known(a) && known(b) && lastLine(a.map) !== lastLine(b.map)) {
-        out.push({ t: b.t, kind: "map" });
+        // Map changes within a minute of each other (a party quest's stages,
+        // a misread that flickers) draw as one line, not a fence of them.
+        if (b.t - lastMapAt >= 60) out.push({ t: b.t, kind: "map" });
+        lastMapAt = b.t;
       }
     }
     return out;
@@ -293,6 +301,7 @@ export default function App() {
   const uncalibrated = capture?.state === "uncalibrated";
   const lost = capture?.state === "lost";
   const statusMapHidden = mapHidden && !lost;
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // One status line, not one per problem: two rows read as two separate complaints
   // and both ended with the same instruction, so they looked like echoes. The read
@@ -310,19 +319,30 @@ export default function App() {
       : !capture && target
         ? waiting
         : "";
-  const recognisable =
-    !lost && unrecognised.length > 0
-      ? `${joinWords(unrecognised)} not recognised — teach ${
-          unrecognised.length > 1 ? "them" : "it"
-        } in Calibration`
+  // The status line is a button that leads to the fix: the game picker when
+  // there is no game, Calibration for anything misread.
+  const needsGame = !!waiting && (lost || !capture);
+  const statusParts: string[] = [];
+  if (statusMapHidden) statusParts.push("minimap collapsed — expand it in game");
+  if (readReason) statusParts.push(readReason);
+  if (!lost && unrecognised.length > 0) {
+    statusParts.push(`${joinWords(unrecognised)} not recognised`);
+  }
+  const statusAction = needsGame
+    ? "Choose the game window"
+    : unrecognised.length > 0 || uncalibrated || capture?.state === "degraded"
+      ? "Fix in Calibration"
       : "";
+  const statusTone = capture && capture.state !== "reading" ? capture.state : needsGame ? "lost" : "unrecognised";
+  const openFix = () =>
+    void (needsGame ? api.openTargetWindow() : api.openCalibration()).catch(() => undefined);
 
   // The overlay keeps its shape whatever the reading is doing. A value that could
   // not be read becomes a placeholder rather than dropping its row, so a failed
   // read can never reflow the window or hide the layout being read.
   const pct = current ? Math.max(0, Math.min(100, current.pct)) : 0;
   const lv = current?.lv ?? 0;
-  const requirement = expRequired(lv);
+  const nextLv = lv > 0 ? lv + 1 : null;
 
   const rateText = (value: number | null | undefined) =>
     value === null || value === undefined ? PLACEHOLDER.rate : formatRate(value);
@@ -330,35 +350,53 @@ export default function App() {
     value === null || value === undefined ? PLACEHOLDER.eta : formatDuration(value);
   const pctRateText = (value: number | null | undefined) =>
     value === null || value === undefined ? "—%/h" : `${value.toFixed(value >= 10 ? 1 : 2)}%/h`;
+  const pausedText =
+    derived?.idleFor && derived.idleFor >= 60
+      ? `paused · no EXP for ${formatDuration(derived.idleFor)}`
+      : "paused";
+  // The headline ETA says what it is counting down to.
+  const etaHeadline = !derived
+    ? PLACEHOLDER.eta
+    : derived.idle
+      ? pausedText
+      : derived.eta !== null && nextLv
+        ? `${formatDuration(derived.eta)} to Lv ${nextLv}`
+        : PLACEHOLDER.eta;
   const killsText = derived?.killsPerHour
-    ? `≈${Math.round(derived.killsPerHour).toLocaleString()} kills/h · ${derived.killsToLevel?.toLocaleString() ?? "—"} to level`
-    : "kills —";
+    ? `≈${Math.round(derived.killsPerHour).toLocaleString()}/h · ${derived.killsToLevel?.toLocaleString() ?? "—"} to level`
+    : null;
   const session = derived?.session ?? null;
   const sessionText = session
-    ? `session ${formatDuration(session.wall)} · active ${formatDuration(session.active)}`
-    : "session —";
+    ? `${formatDuration(session.wall)} · ${formatDuration(session.active)} active`
+    : "—";
+  const sessionGains = session
+    ? [
+        `+${session.gained.toLocaleString()} EXP`,
+        session.levelUps ? `+${session.levelUps} lv` : "",
+        `${session.deaths} death${session.deaths === 1 ? "" : "s"}${session.deaths ? ` (−${session.lost.toLocaleString()})` : ""}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const extras: Record<Field, string> = {
     pct: pctRateText(derived?.pctRate),
-    session: sessionText,
-    breaks: `session ${rateText(derived?.sessionRate)} · ${etaText(derived?.etaSession)}`,
-    kills: killsText,
+    session: `session ${sessionText}`,
+    breaks: `session ${rateText(derived?.sessionRate)}`,
+    kills: killsText ? `kills ${killsText}` : "kills —",
   };
 
   // The label is stored as "street\nmap name". The map name (last line) is what
   // actually identifies the map, so it is the headline; the street is context.
   // A collapsed minimap draws no name at all: both lines become placeholders and
-  // "minimap collapsed" joins the warnings at the bottom.
-  const mapLines =
-    mapHidden || !current
-      ? []
-      : current.map.split("\n");
-  const mapLabel =
-    mapHidden || !current ? PLACEHOLDER.map : mapLines[mapLines.length - 1];
+  // "minimap collapsed" joins the status line.
+  const mapLines = mapHidden || !current ? [] : current.map.split("\n");
+  const mapLabel = mapHidden || !current ? PLACEHOLDER.map : mapLines[mapLines.length - 1];
   const mapSub =
-    current && !mapHidden && mapLines.length > 1
-      ? mapLines[0]
-      : PLACEHOLDER.street;
+    current && !mapHidden && mapLines.length > 1 ? mapLines[0] : PLACEHOLDER.street;
   const mapSubRead = current && !mapHidden && mapLines.length > 1;
+
+  const name = profile?.name ?? null;
+  const job = profile?.job ?? null;
 
   return (
     <div className={`panel ${expanded ? "expanded" : ""} ${interactive ? "active" : ""}`}>
@@ -370,30 +408,25 @@ export default function App() {
         >
           {mapLabel}
         </span>
-        {capture && capture.state !== "reading" && (
-          <span className={`state ${capture.state}`}>{capture.state}</span>
-        )}
-      </div>
-
-      {mapSub && (
-        <div
-          className={`row map-sub ${mapSubRead ? "" : "muted"}`}
+        <span
+          className="grip"
+          title="Drag to move. Ctrl+Alt+M makes the overlay clickable when it isn't."
           data-tauri-drag-region
         >
-          <span>{mapSub}</span>
-        </div>
-      )}
-
-      <div className="row identity">
-        <span className={profile?.name ? undefined : "muted"}>
-          {profile?.name ?? PLACEHOLDER.name}
-        </span>
-        <span className={profile?.job ? undefined : "muted"}>
-          {profile?.job ?? PLACEHOLDER.job}
+          ⠿
         </span>
       </div>
+      <div className={`row map-sub ${mapSubRead ? "" : "muted"}`} data-tauri-drag-region>
+        <span data-tauri-drag-region>{mapSub}</span>
+      </div>
 
-      <div className="row">
+      <div className="row identity">
+        <span className={name ? undefined : "muted"}>{name ?? PLACEHOLDER.name}</span>
+        <span className="muted">·</span>
+        <span className={job ? undefined : "muted"}>{job ?? PLACEHOLDER.job}</span>
+      </div>
+
+      <div className="row big">
         <span className={lv > 0 ? "level" : "level muted"}>
           Lv {lv > 0 ? lv : PLACEHOLDER.level}
         </span>
@@ -402,16 +435,18 @@ export default function App() {
         </span>
       </div>
 
-      <div className="bar">
+      <div className="bar" title={derived?.expLeft != null ? `${derived.expLeft.toLocaleString()} EXP to Lv ${nextLv}` : undefined}>
         <div className="fill" style={{ width: `${pct}%` }} />
       </div>
 
-      <div className="row stats">
-        <span className="rate">{rateText(derived?.rate5)}</span>
-        <span className="eta">{etaText(derived?.eta)}</span>
+      <div className="row big">
+        <span className="rate" title="EXP per hour over the last 5 minutes">
+          {rateText(derived?.rate5)}
+        </span>
+        <span className="eta">{etaHeadline}</span>
       </div>
 
-      {fields.length > 0 && (
+      {!expanded && fields.length > 0 && (
         <div className="row extras">
           {fields.map((field) => (
             <span key={field}>{extras[field]}</span>
@@ -420,137 +455,153 @@ export default function App() {
       )}
 
       {expanded && (
-        <>
-          <div className="sub">
-            <span>5m {rateText(derived?.rate5)}</span>
-            <span>30m {rateText(derived?.rate30)}</span>
-          </div>
-          <div className="sub">
-            <span>{pctRateText(derived?.pctRate)}</span>
-            <span>
-              eta {etaText(derived?.eta)}
-              {derived?.etaRange &&
-                ` (${etaText(derived.etaRange.low)}–${etaText(derived.etaRange.high)})`}
-            </span>
-          </div>
-          <div className="sub">
-            <span>session {rateText(derived?.sessionRate)}</span>
-            <span>eta {etaText(derived?.etaSession)}</span>
-          </div>
-          <div className="sub session">
-            <span>{sessionText}</span>
-            <span>
-              {session
-                ? `+${session.gained.toLocaleString()} exp${session.levelUps ? ` · +${session.levelUps} lv` : ""}${session.deaths ? ` · ${session.deaths} death${session.deaths > 1 ? "s" : ""} (−${session.lost.toLocaleString()})` : ""}`
-                : ""}
-            </span>
-          </div>
-          <div className="sub">
-            <span>{killsText}</span>
-            <span>best 5m {rateText(session?.best5m)}</span>
-          </div>
+        <div className="details">
+          <section>
+            <h3>Pace</h3>
+            <div className="line">
+              <span>Last 5 min</span>
+              <span>{rateText(derived?.rate5)}</span>
+            </div>
+            <div className="line">
+              <span>Last 30 min</span>
+              <span className={derived?.rate30 == null ? "muted" : undefined}>
+                {derived?.rate30 == null ? "not enough data yet" : rateText(derived.rate30)}
+              </span>
+            </div>
+            <div className="line">
+              <span>This session</span>
+              <span>
+                {rateText(derived?.sessionRate)}
+                {session?.best5m != null && (
+                  <span className="muted"> · best 5 min {rateText(session.best5m)}</span>
+                )}
+              </span>
+            </div>
+            <div className="line">
+              <span>Level per hour</span>
+              <span>{pctRateText(derived?.pctRate)}</span>
+            </div>
+            {killsText && (
+              <div className="line">
+                <span>Kills</span>
+                <span>{killsText}</span>
+              </div>
+            )}
+          </section>
+
+          <section>
+            <h3>
+              Time to Lv {nextLv ?? "—"}
+              {derived?.expLeft != null && ` · ${derived.expLeft.toLocaleString()} EXP left`}
+            </h3>
+            <div className="line">
+              <span>At 5-min pace</span>
+              <span className={derived?.idle ? "muted" : undefined}>
+                {derived?.idle
+                  ? "paused"
+                  : derived?.eta != null
+                    ? `${formatDuration(derived.eta)}${
+                        derived.etaRange
+                          ? ` (${etaText(derived.etaRange.low)}–${etaText(derived.etaRange.high)})`
+                          : ""
+                      }`
+                    : PLACEHOLDER.eta}
+              </span>
+            </div>
+            <div className="line">
+              <span>At session pace</span>
+              <span className={derived?.idle ? "muted" : undefined}>
+                {derived?.idle ? "paused" : etaText(derived?.etaSession)}
+              </span>
+            </div>
+          </section>
+
+          <section>
+            <h3>Session</h3>
+            <div className="line">
+              <span>{sessionText}</span>
+              <span>{sessionGains}</span>
+            </div>
+          </section>
+
           <RateChart
             points={rateData}
             average={derived?.sessionRate ?? null}
             markers={markers}
-            height={110}
+            height={70}
           />
-          <div className="foot fields">
-            <span>show:</span>
+        </div>
+      )}
+
+      <div className="row buttons">
+        <button className="ghost" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Less ▴" : "More ▾"}
+        </button>
+        <button
+          className="ghost"
+          title="History (Ctrl+Alt+H)"
+          onClick={() => void api.openHistory().catch(() => undefined)}
+        >
+          History
+        </button>
+        <button
+          className={`ghost menu-toggle ${menuOpen ? "on" : ""}`}
+          title="Game window, calibration and what the collapsed view shows"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          ⋯
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div className="menu">
+          <div className="line">
+            <span className="muted">Game window: {targetLabel}</span>
+            <button
+              className="ghost"
+              title="Choose the game window (Ctrl+Alt+T)"
+              onClick={() => void api.openTargetWindow()}
+            >
+              Change…
+            </button>
+          </div>
+          <div className="line">
+            <span className="muted">Boxes and corrections</span>
+            <button className="ghost" onClick={() => void api.openCalibration()}>
+              Calibrate…
+            </button>
+          </div>
+          <div className="menu-fields">
+            <span className="muted">Show when collapsed:</span>
             {(Object.keys(FIELDS) as Field[]).map((field) => (
               <button
                 key={field}
                 className={`ghost ${fields.includes(field) ? "on" : ""}`}
+                aria-pressed={fields.includes(field)}
                 onClick={() => toggleField(field)}
               >
                 {FIELDS[field]}
               </button>
             ))}
           </div>
-          <div className="foot">
-            <span>
-              next:{" "}
-              {requirement
-                ? `${requirement.value.toLocaleString()} exp${requirement.estimated ? " (est.)" : ""}`
-                : PLACEHOLDER.next}
-            </span>
-            <button className="ghost" onClick={() => setExpanded(false)}>
-              less
-            </button>
+          <div className="muted hotkeys">
+            Ctrl+Alt+M click the overlay · V show/hide · H History · T game window
           </div>
-          <div className="foot">
-            <span>window: {targetLabel}</span>
-            <span className="foot-actions">
-              <button
-                className="ghost"
-                onClick={() => void api.openTargetWindow()}
-              >
-                pick
-              </button>
-              <button
-                className="ghost"
-                onClick={() => void api.openCalibration()}
-              >
-                calibrate
-              </button>
-            </span>
-          </div>
-        </>
+        </div>
       )}
 
-      {!expanded && (
-        <div className="foot">
-          <button className="ghost" onClick={() => setExpanded(true)}>
-            more
+      {statusParts.length > 0 &&
+        (statusAction ? (
+          <button className={`status-btn ${statusTone}`} onClick={openFix}>
+            <span>{statusParts.join(" · ")}</span>
+            <span className="status-action">{statusAction} ›</span>
           </button>
-          <span className="foot-actions">
-            <button
-              className="ghost"
-              onClick={() => void api.openTargetWindow()}
-            >
-              pick
-            </button>
-            <button
-              className="ghost"
-              onClick={() => void api.openCalibration()}
-            >
-              calibrate
-            </button>
-          </span>
-        </div>
-      )}
-
-      {(readReason || recognisable || statusMapHidden) && (
-        <div
-          className={`row status-reason ${
-            capture && capture.state !== "reading" ? capture.state : "unrecognised"
-          }`}
-        >
-          <span>
-            {lost ? (
-              readReason
-            ) : (
-              <>
-                {statusMapHidden && (
-                  <>
-                    minimap collapsed
-                    {(readReason || recognisable) && " · "}
-                  </>
-                )}
-                {readReason &&
-                  (recognisable ? readReason.split(" — ")[0].trim() : readReason)}
-                {readReason && recognisable && " · "}
-                {recognisable && (
-                  <>
-                    <strong>{joinWords(unrecognised)}</strong> not recognised — teach{" "}
-                    {unrecognised.length > 1 ? "them" : "it"} in Calibration
-                  </>
-                )}
-              </>
-            )}
-          </span>
-        </div>
-      )}
+        ) : (
+          <div className={`status-btn ${statusTone}`}>
+            <span>{statusParts.join(" · ")}</span>
+          </div>
+        ))}
     </div>
   );
 }
