@@ -184,18 +184,22 @@ export default function History() {
   const summary = useMemo(() => {
     if (slices.length === 0) return null;
     const sum = (pick: (slice: Slice) => number) => slices.reduce((s, slice) => s + pick(slice), 0);
-    const active = sum((s) => s.active);
-    const wall = sum((s) => s.wall);
+    // The rate and time are those of the sessions: recorded time outside a
+    // session (the game left open in town) would only dilute the rate.
+    const inSessions = (pick: (session: Session) => number) =>
+      found.reduce((total, session) => total + pick(session), 0);
+    const active = inSessions((s) => s.active);
+    const wall = inSessions((s) => s.wall);
     return {
       gained: sum((s) => s.gained),
       active,
       wall,
-      rate: rate(sum((s) => s.recordedGained), wall),
+      rate: rate(inSessions((s) => s.recordedGained), wall),
       deaths: sum((s) => s.deaths),
       lost: sum((s) => s.lost),
       levelUps: sum((s) => s.levelUps),
     };
-  }, [slices]);
+  }, [slices, found]);
 
   const repair = async () => {
     setNote(null);
@@ -290,8 +294,9 @@ export default function History() {
         <div>
           <h1>History</h1>
           <p className="muted">
-            Rates are EXP gained over the time recorded, breaks included. Active time
-            (gains no more than 30 s apart) is shown for reference.
+            Rates are EXP gained over the time played in sessions, breaks included. A
+            session ends after 10 minutes without EXP. Active time (gains no more than
+            30 s apart) is shown for reference.
           </p>
         </div>
         <div className="presets">
@@ -348,7 +353,7 @@ export default function History() {
             </div>
             <div>
               <span className="k">{formatDuration(summary.wall)}</span>
-              <span className="l">recorded · {formatDuration(summary.active)} active</span>
+              <span className="l">played · {formatDuration(summary.active)} active</span>
             </div>
             <div>
               <span className="k">{found.length}</span>
