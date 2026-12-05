@@ -24,7 +24,7 @@ body,
      its content. At height:100% the rows were squeezed and long warnings overlapped
      the rows below them. */
   height: auto;
-  padding: 8px 10px;
+  padding: 12px 16px;
   border-radius: 10px;
   /* 0.9 keeps grey text at 4.5:1 or better over a bright game scene. */
   background: rgba(9, 14, 26, 0.9);
@@ -32,7 +32,7 @@ body,
   backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
 }
 
 .panel.active {
@@ -73,7 +73,8 @@ body,
 }
 
 .map-sub {
-  margin-top: -3px;
+  /* The street belongs to the map line above it. */
+  margin-top: -6px;
   padding-left: 13px;
   font-size: 11.5px;
   color: #94a3b8;
@@ -91,8 +92,8 @@ body,
 /* The map rows are the drag handle; the grip says so. */
 .grip {
   flex: none;
-  font-size: 13px;
-  color: #64748b;
+  font-size: 11px;
+  color: #94a3b8;
   cursor: move;
 }
 
@@ -200,8 +201,8 @@ body,
 }
 
 .eta {
-  font-size: 12px;
-  color: #cbd5e1;
+  font-size: 11.5px;
+  color: #94a3b8;
   text-align: right;
 }
 

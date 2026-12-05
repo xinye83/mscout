@@ -32,6 +32,14 @@ function compact(value: number): string {
   return String(Math.round(value));
 }
 
+/** The largest 1, 2 or 5 × 10^n at or below `value` (0 for nothing). */
+function roundBelow(value: number): number {
+  if (!(value > 0)) return 0;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [5, 2, 1].find((m) => m * power <= value) ?? 1;
+  return step * power;
+}
+
 function data(points: RatePoint[], average: number | null): uPlot.AlignedData {
   return [
     points.map((point) => point.t),
@@ -88,8 +96,14 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
               new Date(v * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
             ),
         },
-        // At 70 px tall the default spacing leaves room only for "0".
-        { ...axis, size: 44, space: 18, values: (_u, splits) => splits.map((v) => compact(v)) },
+        // At 70 px tall uPlot's own ticks leave only "0": draw 0 and the
+        // largest round value (1, 2 or 5 × 10^n) under the top.
+        {
+          ...axis,
+          size: 44,
+          splits: (_u, _axis, min, max) => [min, roundBelow(max)],
+          values: (_u, splits) => splits.map((v) => compact(v)),
+        },
       ],
       series: [
         {},

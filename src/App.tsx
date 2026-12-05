@@ -413,7 +413,7 @@ export default function App() {
           title="Drag to move. Ctrl+Alt+M makes the overlay clickable when it isn't."
           data-tauri-drag-region
         >
-          ⠿
+          ⠿ drag
         </span>
       </div>
       <div className={`row map-sub ${mapSubRead ? "" : "muted"}`} data-tauri-drag-region>
