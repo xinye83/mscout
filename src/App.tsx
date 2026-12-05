@@ -260,8 +260,11 @@ export default function App() {
   // of 0 is the backend's "not recognised" for the level box.
   const unrecognised: string[] = [];
   if (mapUnknown) unrecognised.push("map");
-  if (profile && !profile.name) unrecognised.push("name");
-  if (profile && !profile.job) unrecognised.push("job");
+  // Name and job are only "not recognised" against a live reading: with no
+  // game attached there is nothing to recognise, and blaming them sent players
+  // to Calibration for a game that wasn't running.
+  if (current && profile && !profile.name) unrecognised.push("name");
+  if (current && profile && !profile.job) unrecognised.push("job");
   if (current && current.lv <= 0) unrecognised.push("level");
 
   const dot = dotState(capture, unrecognised, mapHidden);
@@ -296,10 +299,17 @@ export default function App() {
   // failure and the unrecognised fields are listed together and share one action.
   // A lost window is the exception: that reason is the whole message, and stale
   // field warnings from the last reading are noise.
+  const waiting = !target?.configured
+    ? "no game window chosen — pick it"
+    : !target.found
+      ? `waiting for ${target.process || target.title} to start`
+      : "";
   const readReason =
     capture && capture.state !== "reading"
       ? capture.reason ?? (uncalibrated ? "not calibrated for this size" : "not reading")
-      : "";
+      : !capture && target
+        ? waiting
+        : "";
   const recognisable =
     !lost && unrecognised.length > 0
       ? `${joinWords(unrecognised)} not recognised — teach ${

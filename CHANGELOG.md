@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   clipped. It now covers the whole readout field after `EXP.`, starting below
   the bevel at the field's corner. Profiles still on the old box, at any size,
   are moved to the new one; a box you drew is left alone.
+- **The overlay says when the game isn't there.** With no game attached it
+  said "name and job not recognised — teach them in Calibration". It now
+  says "waiting for MapleStory.exe to start", or that no game window has
+  been chosen.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates
