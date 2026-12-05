@@ -30,6 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   by every recorded hour, including the game left open in town between
   sessions (14.8k/h over 27 hours, against sessions of 54–61k/h). It now
   uses the time inside sessions, shown as "played".
+- **History comes back when minimized.** Opening History from the tray or
+  Ctrl+Alt+H left a minimized History window minimized.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates
