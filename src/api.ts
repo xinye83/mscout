@@ -49,7 +49,8 @@ export const readMinutes = (args: { from: number; to: number }) =>
 export const saveExport = (args: { name: string; text: string }) =>
   invoke<string>("save_export", args);
 export const getProfile = () => invoke<Profile>("get_profile");
-export const setMode = (args: { expanded: boolean }) => invoke<void>("set_mode", args);
+export const setMode = (args: { expanded: boolean; height?: number }) =>
+  invoke<void>("set_mode", args);
 export const resizeOverlay = (args: { height: number }) => invoke<void>("resize_overlay", args);
 
 // Windows

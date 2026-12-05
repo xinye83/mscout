@@ -207,18 +207,31 @@ fn start_hover_interactivity<R: Runtime>(app: AppHandle<R>) {
 }
 
 #[tauri::command]
-fn set_mode<R: Runtime>(app: AppHandle<R>, expanded: bool) -> Result<(), String> {
+fn set_mode<R: Runtime>(
+    app: AppHandle<R>,
+    expanded: bool,
+    height: Option<f64>,
+) -> Result<(), String> {
     let window = app
         .get_webview_window("main")
         .ok_or("overlay window missing")?;
 
-    let size = if expanded {
-        LogicalSize::new(380.0, 350.0)
-    } else {
-        LogicalSize::new(300.0, 140.0)
+    // The width is fixed per mode; the height is the panel's own, measured by
+    // the overlay after it re-rendered. A fixed height here used to land after
+    // the overlay's own resize and clip the panel (140 px is too short for the
+    // collapsed panel), with nothing left to correct it.
+    let width = if expanded { 380.0 } else { 300.0 };
+    let height = match height {
+        Some(height) => height.clamp(60.0, 900.0),
+        None => {
+            let scale = window.scale_factor().map_err(|e| e.to_string())?;
+            window.inner_size().map_err(|e| e.to_string())?.height as f64 / scale
+        }
     };
 
-    window.set_size(size).map_err(|e| e.to_string())
+    window
+        .set_size(LogicalSize::new(width, height))
+        .map_err(|e| e.to_string())
 }
 
 /// Resize the overlay to the height its content actually needs. The fixed sizes in

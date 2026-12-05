@@ -152,7 +152,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void api.setMode({ expanded }).catch(() => undefined);
+    // Send the panel's height with the new width: this effect runs after the
+    // panel re-rendered, so it is the height the new mode needs.
+    const panel = document.querySelector<HTMLElement>(".panel");
+    const height = panel ? Math.ceil(panel.getBoundingClientRect().height) : undefined;
+    void api.setMode({ expanded, height }).catch(() => undefined);
   }, [expanded]);
 
   // Only a reading captured during this run counts as live. On-disk history is

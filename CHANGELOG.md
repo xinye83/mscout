@@ -32,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   uses the time inside sessions, shown as "played".
 - **History comes back when minimized.** Opening History from the tray or
   Ctrl+Alt+H left a minimized History window minimized.
+- **The overlay is no longer cut off after More or Less.** Switching modes
+  set a fixed window size (300×140 collapsed, 380×350 expanded) that could
+  land after the overlay had sized itself, clipping the buttons or the graph.
+  The mode change now uses the panel's measured height.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates
