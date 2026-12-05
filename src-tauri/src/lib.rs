@@ -206,6 +206,9 @@ fn start_hover_interactivity<R: Runtime>(app: AppHandle<R>) {
     });
 }
 
+/// The overlay's width, collapsed and expanded alike.
+const OVERLAY_WIDTH: f64 = 340.0;
+
 #[tauri::command]
 fn set_mode<R: Runtime>(
     app: AppHandle<R>,
@@ -216,11 +219,14 @@ fn set_mode<R: Runtime>(
         .get_webview_window("main")
         .ok_or("overlay window missing")?;
 
-    // The width is fixed per mode; the height is the panel's own, measured by
-    // the overlay after it re-rendered. A fixed height here used to land after
-    // the overlay's own resize and clip the panel (140 px is too short for the
-    // collapsed panel), with nothing left to correct it.
-    let width = if expanded { 380.0 } else { 300.0 };
+    // One width in both modes, so More and Less only change the height and
+    // nothing on the panel shifts sideways. The height is the panel's own,
+    // measured by the overlay after it re-rendered. A fixed height here used to
+    // land after the overlay's own resize and clip the panel, with nothing left
+    // to correct it.
+    // `expanded` is still sent by the overlay, but no longer changes the size.
+    let _ = expanded;
+    let width = OVERLAY_WIDTH;
     let height = match height {
         Some(height) => height.clamp(60.0, 900.0),
         None => {

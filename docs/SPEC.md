@@ -224,7 +224,8 @@ cursor is over it, or by hotkey.
   collapsed, and the hotkeys.
 - One status line under everything, a button to the fix: the game picker
   when no game is attached, Calibration for a misread.
-- Sizes: no text under 11 px, figures at 16 px, buttons 24 px tall.
+- Sizes: 340 px wide collapsed and expanded alike; no text under 11 px,
+  figures at 16 px, buttons 24 px tall.
 - Colour: green only for "reading OK" and the bar; the rate is white; blue
   for needs setup, yellow for a misread, red for no game.
 - Tabular figures, so changing digits do not shift the layout.
