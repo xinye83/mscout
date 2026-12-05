@@ -28,6 +28,7 @@ import {
 import type { LabelBox, Preview, Readout } from "./calibration/model";
 import { readoutStatus } from "./calibration/status";
 import ProfilesDrawer from "./calibration/ProfilesDrawer";
+import GameWindow from "./calibration/GameWindow";
 import {
   Box,
   CropPreview,
@@ -781,7 +782,7 @@ export default function Calibration() {
     <div className="page calibration">
       <header className="page-head">
         <div>
-          <h1>Calibration</h1>
+          <h1>Setup</h1>
           <p className="muted small">
             {client ? `${client.w}×${client.h}` : "no game window"} · {liveModeLabel}
             {" · "}
@@ -808,6 +809,8 @@ export default function Calibration() {
           </button>
         </div>
       </header>
+
+      <GameWindow openAtStart={window.location.hash === "#picker"} />
 
       {(error || message) && (
         <div className="cal-feedback">

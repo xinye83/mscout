@@ -78,9 +78,14 @@ game are out of scope (§12).
 
 ## 3. Capture
 
-- The player picks the game window once; the choice persists by window title
-  and process. A window that cannot be found is reported at once, never waited
-  on silently.
+- MScout attaches to a running `MapleStory.exe` window by itself (the
+  largest, if several) when no window has been chosen, and takes the game
+  folder from the game's executable path when none has been set. A player who
+  detaches stops the automatic attach until they choose a window. The choice
+  persists by window title and process. A window that cannot be found is
+  reported at once, never waited on silently.
+- Setup is one window: the game window card (with the window list folded
+  inside it, MapleStory first) above calibration.
 - One frame per second. Capture continues while the game is unfocused or
   covered. Minimised, closed or capture-denied windows are reported states
   (§5), not silent gaps.
@@ -220,10 +225,10 @@ cursor is over it, or by hotkey.
   lost. Then a 120 px graph of the 5-minute rate over the last hour with the
   session rate dashed and markers for deaths, level-ups and map changes (map
   changes within a minute merge into one).
-- ⋯ opens the game window choice, Calibrate, the fields shown when
+- ⋯ shows the game window with a Setup button, the fields shown when
   collapsed, and the hotkeys.
 - One status line under everything, a button to the fix: the game picker
-  when no game is attached, Calibration for a misread.
+  (Setup with the window list) when no game is attached, Setup for a misread.
 - Sizes: 340 px wide collapsed and expanded alike; no text under 11 px,
   figures at 16 px, buttons 24 px tall.
 - Colour: green only for "reading OK" and the bar; the rate is white; blue

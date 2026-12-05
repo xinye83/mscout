@@ -26,7 +26,8 @@ from the game. Calibration remains for correcting a box; the full flow, preset
 support and troubleshooting are in
 [docs/SETUP.md §3](docs/SETUP.md#calibrate) and
 [docs/PRESETS.md](docs/PRESETS.md). The overlay reports when a pair needs
-calibration; it never opens the calibration window by itself.
+calibration; it never opens the Setup window by itself. MScout attaches to a
+running MapleStory and finds the game folder on its own.
 
 ## Where data lives
 

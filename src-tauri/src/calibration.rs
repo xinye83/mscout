@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, Runtime, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 use crate::capture::{self, Frame};
 use crate::engine::{self, FieldProvenance, ReadProvenance, Readings};
@@ -1076,8 +1076,9 @@ pub fn open_calibration<R: Runtime>(app: AppHandle<R>) {
     open_calibration_window(&app);
 }
 
-/// Open (or reveal) the calibration window. Only ever reached from a deliberate
-/// action — the tray item or the overlay's Calibrate button — so it takes focus.
+/// Open (or reveal) the Setup window (game window + calibration). Only ever
+/// reached from a deliberate action — the tray, a hotkey or the overlay — so it
+/// takes focus.
 ///
 /// The window must be built from the event loop, never synchronously inside the
 /// IPC message handler: a webview created there comes up blank. Calling
@@ -1085,27 +1086,43 @@ pub fn open_calibration<R: Runtime>(app: AppHandle<R>) {
 /// runs the closure inline, still inside the handler — so hop through a thread
 /// first, which guarantees the build is queued to the loop.
 pub fn open_calibration_window<R: Runtime>(app: &AppHandle<R>) {
+    open_setup(app, false);
+}
+
+/// Open Setup; with `picker`, with the game window list unfolded (Ctrl+Alt+T,
+/// the tray's game window item, the overlay's "Choose the game window").
+pub fn open_setup<R: Runtime>(app: &AppHandle<R>, picker: bool) {
     let handle = app.clone();
     std::thread::spawn(move || {
         let inner = handle.clone();
-        let _ = handle.run_on_main_thread(move || open_calibration_window_on_main(&inner));
+        let _ = handle.run_on_main_thread(move || open_setup_on_main(&inner, picker));
     });
 }
 
-pub(crate) fn open_calibration_window_on_main<R: Runtime>(app: &AppHandle<R>) {
+fn open_setup_on_main<R: Runtime>(app: &AppHandle<R>, picker: bool) {
     if let Some(window) = app.get_webview_window("calibration") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        if picker {
+            let _ = app.emit_to("calibration", "open-picker", ());
+        }
         return;
     }
 
     let result = tauri::WebviewWindowBuilder::new(
         app,
         "calibration",
-        tauri::WebviewUrl::App("index.html".into()),
+        tauri::WebviewUrl::App(
+            if picker {
+                "index.html#picker"
+            } else {
+                "index.html"
+            }
+            .into(),
+        ),
     )
-    .title("MScout — Calibration")
+    .title("MScout — Setup")
     .inner_size(980.0, 780.0)
     .min_inner_size(720.0, 560.0)
     .build();

@@ -1,7 +1,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::System::Threading::{
@@ -441,38 +441,9 @@ pub fn open_target_window<R: Runtime>(app: AppHandle<R>) {
     open_target_picker(&app);
 }
 
-/// Open (or reveal) the target picker.
-///
-/// The window must be built from the event loop, never synchronously inside the
-/// IPC message handler: a webview created there comes up blank. Calling
-/// `run_on_main_thread` directly is not enough because from the main thread it
-/// runs the closure inline, still inside the handler — so hop through a thread
-/// first, which guarantees the build is queued to the loop.
+/// Open the game window list, which lives in the Setup window.
 pub fn open_target_picker<R: Runtime>(app: &AppHandle<R>) {
-    let handle = app.clone();
-    std::thread::spawn(move || {
-        let inner = handle.clone();
-        let _ = handle.run_on_main_thread(move || open_target_picker_on_main(&inner));
-    });
-}
-
-fn open_target_picker_on_main<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("target") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-        return;
-    }
-
-    let _ = tauri::WebviewWindowBuilder::new(
-        app,
-        "target",
-        tauri::WebviewUrl::App("index.html".into()),
-    )
-    .title("MScout — Target window")
-    .inner_size(640.0, 560.0)
-    .min_inner_size(480.0, 360.0)
-    .build();
+    crate::calibration::open_setup(app, true);
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::Value;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
@@ -383,12 +383,18 @@ fn shortcut_failure_notice(failed: &[String]) -> Option<String> {
 }
 
 fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let toggle = MenuItem::with_id(app, "toggle", "Show / hide", true, None::<&str>)?;
-    let interactive =
-        MenuItem::with_id(app, "interactive", "Toggle interactive", true, None::<&str>)?;
-    let target = MenuItem::with_id(app, "target", "Choose game window…", true, None::<&str>)?;
-    let calibrate = MenuItem::with_id(app, "calibrate", "Calibrate boxes…", true, None::<&str>)?;
+    // Everyday items first, then setup, then quitting.
     let history = MenuItem::with_id(app, "history", "History", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "toggle", "Show / hide the overlay", true, None::<&str>)?;
+    let interactive = MenuItem::with_id(
+        app,
+        "interactive",
+        "Let me click the overlay",
+        true,
+        None::<&str>,
+    )?;
+    let setup = MenuItem::with_id(app, "calibrate", "Setup…", true, None::<&str>)?;
+    let target = MenuItem::with_id(app, "target", "Choose the game window…", true, None::<&str>)?;
     let reposition = MenuItem::with_id(
         app,
         "reset-position",
@@ -397,15 +403,19 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let first = PredefinedMenuItem::separator(app)?;
+    let second = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(
         app,
         &[
+            &history,
             &toggle,
             &interactive,
+            &first,
+            &setup,
             &target,
-            &calibrate,
-            &history,
             &reposition,
+            &second,
             &quit,
         ],
     )?;

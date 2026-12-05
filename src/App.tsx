@@ -335,7 +335,7 @@ export default function App() {
   const statusAction = needsGame
     ? "Choose the game window"
     : unrecognised.length > 0 || uncalibrated || capture?.state === "degraded"
-      ? "Fix in Calibration"
+      ? "Fix in Setup"
       : "";
   const statusTone = capture && capture.state !== "reading" ? capture.state : needsGame ? "lost" : "unrecognised";
   const openFix = () =>
@@ -564,16 +564,10 @@ export default function App() {
             <span className="muted">Game window: {targetLabel}</span>
             <button
               className="ghost"
-              title="Choose the game window (Ctrl+Alt+T)"
-              onClick={() => void api.openTargetWindow()}
+              title="Game window and reading (Ctrl+Alt+T opens the window list)"
+              onClick={() => void api.openCalibration()}
             >
-              Change…
-            </button>
-          </div>
-          <div className="line">
-            <span className="muted">Boxes and corrections</span>
-            <button className="ghost" onClick={() => void api.openCalibration()}>
-              Calibrate…
+              Setup…
             </button>
           </div>
           <div className="menu-fields">

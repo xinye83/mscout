@@ -70,27 +70,33 @@ npm run tauri dev
 
 That starts the Vite dev server on `http://localhost:1420`, compiles the Rust crate in debug mode, and opens the overlay plus a tray icon. Leave the terminal open; closing it stops the app.
 
+MScout attaches to a running `MapleStory.exe` by itself and finds the game
+folder from the game's own executable, so a first run needs no setup. If you
+detach on purpose (Setup → **Detach**), it waits until you choose a window again.
+
 The overlay starts click-through (every click goes to the game). Use the hotkeys:
 
 | Keys | Action |
 |---|---|
-| `Ctrl+Alt+T` | Choose the game window |
-| `Ctrl+Alt+M` | Toggle interactive (clickable) |
+| `Ctrl+Alt+T` | Setup, with the game window list open |
+| `Ctrl+Alt+M` | Let me click the overlay (toggle) |
 | `Ctrl+Alt+V` | Show / hide the overlay |
 | `Ctrl+Alt+H` | History window |
 
 ### Calibrate
 
-Attach the game window, then:
+Setup holds both the game window and calibration. Its top card shows the
+attached window; **Change…** unfolds the window list, MapleStory first.
 
-1. Open calibration: tray → *Calibrate boxes…*, the **Calibrate** button in the
-   picker, or the overlay's **calibrate** button when the current pair has no
-   profile. The overlay reports the reason; it never opens the window by itself.
+1. Open Setup: tray → *Setup…*, the overlay's ⋯ → **Setup…**, or the overlay's
+   status line when something needs fixing. The overlay reports the reason; it
+   never opens the window by itself.
 2. **Freeze frame**, then draw boxes only when needed. The preview is the
    game's 1x picture (the stretch undone), and the EXP, level, name and job
    boxes are filled for every size from the 1366×768 preset. Draw the EXP box with a few pixels of slack on the right
    so a longer number cannot clip `]`.
-3. **Locate your MSCW folder** in the *Game assets* row. MScout reads the
+3. The *Game assets* row shows the game folder MScout found (use **Locate MSCW
+   folder…** if it found none). MScout reads the
    client's digit atlas and seeds EXP/level, and matches map/street against the
    client's own `String_000.wz` table. No typing or map teaching is needed.
 4. Name and job seed from Windows Arial once their boxes exist. Use **Correct

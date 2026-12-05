@@ -60,6 +60,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and map names load without choosing a window or browsing for the MSCW
   folder. Detaching on purpose turns the automatic attach off until you
   choose a window again.
+- **One Setup window.** The game window picker and Calibration are merged:
+  the top of Setup shows the attached window, and **Change…** unfolds the
+  window list with MapleStory first. The tray, Ctrl+Alt+T and the overlay
+  open it; the tray menu is reordered with everyday items first.
 - **The EXP bar checks the readout.** The bar's fill is measured under the
   readout and a read whose percentage disagrees with it by more than about
   three pixels is refused, so a misread percentage that happens to fit the EXP

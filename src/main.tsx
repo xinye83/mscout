@@ -4,7 +4,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
 import Calibration from "./Calibration";
 import History from "./History";
-import Target from "./Target";
 import "./styles.css";
 
 // A window that throws before rendering shows as a blank page, which is
@@ -36,7 +35,7 @@ window.addEventListener("unhandledrejection", (event) =>
 try {
   const label = getCurrentWindow().label;
   const isPage =
-    label === "history" || label === "target" || label === "calibration";
+    label === "history" || label === "calibration";
 
   document.body.classList.toggle("page-body", isPage);
 
@@ -44,8 +43,6 @@ try {
     <React.StrictMode>
       {label === "history" ? (
         <History />
-      ) : label === "target" ? (
-        <Target />
       ) : label === "calibration" ? (
         <Calibration />
       ) : (

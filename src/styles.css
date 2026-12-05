@@ -1120,3 +1120,29 @@ button:focus-visible {
   outline: 2px solid rgba(96, 165, 250, 0.9);
   outline-offset: 1px;
 }
+
+/* Setup: the game window card and its folded window list. */
+.game-window {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+
+.win-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 45vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.win-picker h2 {
+  margin: 4px 0 0;
+}
+
+.win-picker .win-list {
+  flex: none;
+  overflow: visible;
+}
