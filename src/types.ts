@@ -247,6 +247,8 @@ export type HistoryMinute = {
   wall: number;
   active: number;
   gained: number;
+  /** EXP gained while recording (`rec_gained`). */
+  recGained: number;
   activeGained: number;
   lost: number;
   deaths: number;

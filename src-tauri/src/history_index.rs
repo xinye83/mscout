@@ -27,7 +27,8 @@ pub const RECORDING_GAP: i64 = 5;
 pub const IDLE_PAUSE: i64 = 30;
 /// Bumped when the table or the rules change; a different stored version
 /// triggers a rebuild.
-const SCHEMA_VERSION: i64 = 1;
+/// 2 added `rec_gained`; an index from another version is dropped and rebuilt.
+const SCHEMA_VERSION: i64 = 2;
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS minutes (
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS minutes (
     wall INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 0,
     gained INTEGER NOT NULL DEFAULT 0,
+    rec_gained INTEGER NOT NULL DEFAULT 0,
     active_gained INTEGER NOT NULL DEFAULT 0,
     lost INTEGER NOT NULL DEFAULT 0,
     deaths INTEGER NOT NULL DEFAULT 0,
@@ -111,6 +113,10 @@ pub struct Delta {
     pub wall: i64,
     pub active: i64,
     pub gained: i64,
+    /// EXP gained while recording: the part of `gained` a rate may divide by
+    /// recorded time. A gain across a recording gap (the app closed, a long
+    /// load) has no recorded time behind it.
+    pub rec_gained: i64,
     pub active_gained: i64,
     pub lost: i64,
     pub deaths: i64,
@@ -165,6 +171,7 @@ impl Aggregator {
         let mut own = Delta {
             wall: if recording { dt } else { 0 },
             gained,
+            rec_gained: if recording { gained } else { 0 },
             lost: if b.death { (-delta).max(0) } else { 0 },
             deaths: i64::from(b.death),
             level_ups: i64::from(b.lv.saturating_sub(a.lv)),
@@ -221,6 +228,7 @@ pub struct Minute {
     pub wall: i64,
     pub active: i64,
     pub gained: i64,
+    pub rec_gained: i64,
     pub active_gained: i64,
     pub lost: i64,
     pub deaths: i64,
@@ -279,12 +287,13 @@ fn set_meta(connection: &Connection, key: &str, value: &str) -> rusqlite::Result
 fn apply(connection: &Connection, deltas: &[Delta]) -> rusqlite::Result<()> {
     let mut statement = connection.prepare_cached(
         "INSERT INTO minutes (name, t, wall, active, gained, active_gained, lost, deaths,
-                              level_ups, last_gain, last_t, lv, exp, map)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                              level_ups, last_gain, last_t, lv, exp, map, rec_gained)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
          ON CONFLICT(name, t) DO UPDATE SET
             wall = wall + excluded.wall,
             active = active + excluded.active,
             gained = gained + excluded.gained,
+            rec_gained = rec_gained + excluded.rec_gained,
             active_gained = active_gained + excluded.active_gained,
             lost = lost + excluded.lost,
             deaths = deaths + excluded.deaths,
@@ -310,7 +319,8 @@ fn apply(connection: &Connection, deltas: &[Delta]) -> rusqlite::Result<()> {
             d.last_t,
             d.lv,
             d.exp,
-            d.map
+            d.map,
+            d.rec_gained
         ])?;
     }
     Ok(())
@@ -325,8 +335,10 @@ pub fn rebuild() -> Result<usize, String> {
     let mut connection = open()?;
     let rows = crate::samples::all_rows()?;
     let tx = connection.transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM minutes", [])
+    // Drop rather than empty: an index from an older schema lacks columns.
+    tx.execute_batch("DROP TABLE IF EXISTS minutes;")
         .map_err(|e| e.to_string())?;
+    tx.execute_batch(SCHEMA).map_err(|e| e.to_string())?;
     let mut aggregator = Aggregator::default();
     let mut last_t = 0;
     let mut count = 0usize;
@@ -419,7 +431,7 @@ pub fn read(from: i64, to: i64) -> Result<Vec<Minute>, String> {
     let mut statement = connection
         .prepare(
             "SELECT t, name, wall, active, gained, active_gained, lost, deaths, level_ups,
-                    last_gain, last_t, lv, exp, map
+                    last_gain, last_t, lv, exp, map, rec_gained
              FROM minutes WHERE t >= ?1 AND t <= ?2 ORDER BY t, name",
         )
         .map_err(|e| e.to_string())?;
@@ -434,6 +446,7 @@ pub fn read(from: i64, to: i64) -> Result<Vec<Minute>, String> {
                 wall: row.get(2)?,
                 active: row.get(3)?,
                 gained: row.get(4)?,
+                rec_gained: row.get(14)?,
                 active_gained: row.get(5)?,
                 lost: row.get(6)?,
                 deaths: row.get(7)?,
@@ -490,6 +503,22 @@ mod tests {
         assert_eq!(sum(&deltas, |d| d.active), 595);
         assert_eq!(sum(&deltas, |d| d.gained), 1200);
         assert_eq!(sum(&deltas, |d| d.wall), 600);
+    }
+
+    #[test]
+    fn a_gain_across_a_recording_gap_is_not_recorded_gain() {
+        // Steady play, then the app is closed for ten minutes while the
+        // player gains 5,000: that EXP is gained, but no recorded time earned it.
+        let mut aggregator = Aggregator::default();
+        let mut deltas = Vec::new();
+        for t in 0..=60 {
+            deltas.extend(aggregator.push(row(t, t / 5 * 10)));
+        }
+        deltas.extend(aggregator.push(row(660, 5_120)));
+        deltas.extend(aggregator.push(row(661, 5_130)));
+        assert_eq!(sum(&deltas, |d| d.gained), 5_130);
+        assert_eq!(sum(&deltas, |d| d.rec_gained), 130);
+        assert_eq!(sum(&deltas, |d| d.wall), 61);
     }
 
     #[test]

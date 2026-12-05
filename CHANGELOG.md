@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   clipped. It now covers the whole readout field after `EXP.`, starting below
   the bevel at the field's corner. Profiles still on the old box, at any size,
   are moved to the new one; a box you drew is left alone.
+- **No more rate spikes after the app was closed.** EXP gained while
+  MScout wasn't recording (closed, or a long load) was counted against the
+  recorded time around it, so History's graph showed a 1.2M/h spike. Rates
+  now count only EXP gained while recording; the session's EXP still
+  includes it. The History index is rebuilt once on the next start.
 - **Covering the EXP numbers no longer blames the level.** With the cursor
   over the EXP readout, the half-hidden number did not fit the level and the
   overlay said the level could not be recognised. When no level fits what was

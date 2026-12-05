@@ -191,7 +191,8 @@ export default function App() {
     const session = last && current.t - last.end <= SESSION_BREAK ? last : null;
     const sessionSlices = session ? slices.filter((slice) => slice.t >= session.start) : [];
     const spread = session ? rateSpread(sessionSlices) : null;
-    const sessionRate = session && session.wall > 0 ? (session.gained / session.wall) * 3600 : null;
+    const sessionRate =
+      session && session.wall > 0 ? (session.recordedGained / session.wall) * 3600 : null;
     const typical = typicalGain(slices);
     const req = expRequired(current.lv);
     const eta = idle ? null : secondsToLevel(current.lv, current.exp, rate5);

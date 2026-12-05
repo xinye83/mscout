@@ -36,6 +36,7 @@ function toSlice(minute: HistoryMinute): Slice {
     wall: minute.wall,
     active: minute.active,
     gained: minute.gained,
+    recordedGained: minute.recGained,
     activeGained: minute.activeGained,
     lost: minute.lost,
     deaths: minute.deaths,
@@ -189,7 +190,7 @@ export default function History() {
       gained: sum((s) => s.gained),
       active,
       wall,
-      rate: rate(sum((s) => s.gained), wall),
+      rate: rate(sum((s) => s.recordedGained), wall),
       deaths: sum((s) => s.deaths),
       lost: sum((s) => s.lost),
       levelUps: sum((s) => s.levelUps),
@@ -241,7 +242,7 @@ export default function History() {
         s.wall,
         s.active,
         s.gained,
-        rate(s.gained, s.wall)?.toFixed(0) ?? null,
+        rate(s.recordedGained, s.wall)?.toFixed(0) ?? null,
         s.best5m?.toFixed(0) ?? null,
         s.best60m?.toFixed(0) ?? null,
         s.levelFrom,
@@ -393,7 +394,7 @@ export default function History() {
                   <td>{formatDuration(s.end - s.start)}</td>
                   <td>{formatDuration(s.active)}</td>
                   <td>{s.gained.toLocaleString()}</td>
-                  <td>{formatRate(rate(s.gained, s.wall))}</td>
+                  <td>{formatRate(rate(s.recordedGained, s.wall))}</td>
                   <td>{formatRate(s.best5m)}</td>
                   <td>
                     {s.levelFrom === s.levelTo ? s.levelTo : `${s.levelFrom}→${s.levelTo}`}

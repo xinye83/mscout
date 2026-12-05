@@ -34,6 +34,12 @@ export type Slice = {
   active: number;
   /** EXP gained in the slice. */
   gained: number;
+  /**
+   * EXP gained while recording: what a rate divides by recorded time. A gain
+   * across a recording gap (the app closed, a long load) counts in `gained`
+   * but had no recorded time behind it.
+   */
+  recordedGained: number;
   /** EXP gained during active time: the numerator of an active rate. */
   activeGained: number;
   /** EXP lost at recorded deaths. */
@@ -84,6 +90,7 @@ export function slicesFromSamples(samples: Sample[]): Slice[] {
       wall: recording ? dt : 0,
       active,
       gained,
+      recordedGained: recording ? gained : 0,
       activeGained,
       lost,
       deaths: death ? 1 : 0,
@@ -142,7 +149,7 @@ export function windowRate(slices: Slice[], windowSec: number): number | null {
   const window = trailing(slices, windowSec);
   const wall = window.reduce((sum, slice) => sum + slice.wall, 0);
   if (wall < Math.min(60, windowSec)) return null;
-  const gained = window.reduce((sum, slice) => sum + slice.gained, 0);
+  const gained = window.reduce((sum, slice) => sum + slice.recordedGained, 0);
   return (gained / wall) * 3600;
 }
 
@@ -159,8 +166,10 @@ export type Session = {
   /** Wall-clock seconds while recording, breaks included. */
   wall: number;
   active: number;
-  /** All EXP gained. The session's rate is this over `wall`. */
+  /** All EXP gained, gains across recording gaps included. */
   gained: number;
+  /** EXP gained while recording: the session's rate is this over `wall`. */
+  recordedGained: number;
   lost: number;
   deaths: number;
   levelUps: number;
@@ -213,6 +222,7 @@ function summarise(run: Slice[]): Session {
   let wall = 0;
   let active = 0;
   let gained = 0;
+  let recordedGained = 0;
   let lost = 0;
   let deaths = 0;
   let levelUps = 0;
@@ -220,13 +230,14 @@ function summarise(run: Slice[]): Session {
     wall += slice.wall;
     active += slice.active;
     gained += slice.gained;
+    recordedGained += slice.recordedGained;
     lost += slice.lost;
     deaths += slice.deaths;
     levelUps += slice.levelUps;
     const key = `${slice.map}\u0000${slice.lv}`;
     const share = maps.get(key) ?? { map: slice.map, level: slice.lv, wall: 0, gained: 0 };
     share.wall += slice.wall;
-    share.gained += slice.gained;
+    share.gained += slice.recordedGained;
     maps.set(key, share);
   }
   return {
@@ -235,6 +246,7 @@ function summarise(run: Slice[]): Session {
     wall,
     active,
     gained,
+    recordedGained,
     lost,
     deaths,
     levelUps,
@@ -260,10 +272,10 @@ export function bestRate(run: Slice[], windowSec: number): number | null {
   let gained = 0;
   for (let end = 0; end < run.length; end += 1) {
     wall += run[end].wall;
-    gained += run[end].gained;
+    gained += run[end].recordedGained;
     while (start < end && wall - run[start].wall >= windowSec) {
       wall -= run[start].wall;
-      gained -= run[start].gained;
+      gained -= run[start].recordedGained;
       start += 1;
     }
     if (wall >= windowSec) {
@@ -285,7 +297,7 @@ export function rateSpread(run: Slice[]): { low: number; high: number } | null {
     const minute = Math.floor(slice.t / 60);
     const bucket = minutes.get(minute) ?? { wall: 0, gained: 0 };
     bucket.wall += slice.wall;
-    bucket.gained += slice.gained;
+    bucket.gained += slice.recordedGained;
     minutes.set(minute, bucket);
   }
   const rates = [...minutes.values()]
@@ -329,10 +341,10 @@ export function rateSeries(slices: Slice[], windowSec = 300): { t: number; rate:
   let gained = 0;
   for (let end = 0; end < slices.length; end += 1) {
     wall += slices[end].wall;
-    gained += slices[end].gained;
+    gained += slices[end].recordedGained;
     while (slices[end].t - slices[start].t >= windowSec) {
       wall -= slices[start].wall;
-      gained -= slices[start].gained;
+      gained -= slices[start].recordedGained;
       start += 1;
     }
     out.push({ t: slices[end].t, rate: wall >= 60 ? (gained / wall) * 3600 : null });

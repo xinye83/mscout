@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   bestRate,
   IDLE_PAUSE,
+  rateSeries,
   rateSpread,
   sessions,
   slicesFromSamples,
@@ -87,6 +88,21 @@ test("a pause counts in the rate", () => {
   const rows = [...grind(0, 300, 0, 5, 10), ...grind(301, 600, 600, 10_000, 0)];
   const rate = windowRate(slicesFromSamples(rows), 600)!;
   assert.ok(Math.abs(rate - 3600) < 50, `rate ${rate}`);
+});
+
+test("EXP gained while not recording stays out of every rate", () => {
+  // Five minutes at 7,200/h, the app closed for ten minutes while 5,000 EXP
+  // came in, then five more minutes at 7,200/h. The 5,000 had no recorded
+  // time behind it: counted, it put a 1.2M/h spike in History.
+  const rows = [...grind(0, 300, 0, 5, 10), ...grind(900, 1200, 5600, 5, 10)];
+  const slices = slicesFromSamples(rows);
+  const [session] = sessions(slices);
+  assert.equal(session.gained - session.recordedGained, 5000);
+  const rate = (session.recordedGained / session.wall) * 3600;
+  assert.ok(Math.abs(rate - 7200) < 100, `session rate ${rate}`);
+  const peak = Math.max(...rateSeries(slices, 300).map((point) => point.rate ?? 0));
+  assert.ok(peak < 7500, `rate series peaked at ${peak}`);
+  assert.ok(bestRate(slices, 300)! < 7500);
 });
 
 test("a lump gain after a pause counts in the session rate, within its best 5 minutes", () => {
