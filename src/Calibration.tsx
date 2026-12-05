@@ -1159,10 +1159,12 @@ export default function Calibration() {
                             >
                               Teach job
                             </button>
-                            <p className="muted small">
-                              Taught override: {learning?.name ?? "—"} /{" "}
-                              {learning?.job ?? "—"}
-                            </p>
+                            {(learning?.name || learning?.job) && (
+                              <p className="muted small">
+                                Taught override: {learning?.name ?? "—"} /{" "}
+                                {learning?.job ?? "—"}
+                              </p>
+                            )}
                           </>
                         )}
                       </>

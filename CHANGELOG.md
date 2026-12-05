@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **An idle rate reads 0/h.** A rate of zero was shown as "-", which read
   as missing data. It is now 0/h; "—/h" still means there isn't enough data
   yet.
+- **Calibration's Name / Job section agrees with itself.** Its header said
+  "taught" while its note said nothing was set up and the taught override
+  showed "— / —". Both now come from one check, and the override line shows
+  only when there is one.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates

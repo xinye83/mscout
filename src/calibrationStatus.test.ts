@@ -99,3 +99,15 @@ test("missing EXP digits are named in the status line", () => {
   assert.equal(status.showBox("exp"), true, "a box that differs from the preset is drawn");
   assert.equal(status.showManual("exp"), true, "an incomplete set opens manual teaching");
 });
+
+test("taught name/job letters say taught in both the status and the note", () => {
+  const status = readoutStatus(
+    input({
+      learning: { ...seeded, identitySource: "taught", name: null, job: null },
+      regions: preset,
+      presetCal: preset,
+    }),
+  );
+  assert.match(status.statusFor.identity, /taught/);
+  assert.doesNotMatch(status.identityNote, /No automatic/);
+});

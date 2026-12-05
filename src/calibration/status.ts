@@ -94,13 +94,22 @@ export function readoutStatus({
         : learning?.levelLearned
           ? "learned"
           : "";
-  const identitySourceLabel = identityAuto
-    ? "auto · Arial"
-    : learning?.identitySource === "taught"
+  // One classification feeds both the section's status and its note, so the
+  // two can't disagree (the header said "taught" while the note said nothing
+  // was set up).
+  const identityKind: "auto" | "taught" | "learned" | "none" = identityAuto
+    ? "auto"
+    : learning?.identitySource === "taught" || identityTaught
       ? "taught"
       : learning?.identityLetters
         ? "learned"
-        : "";
+        : "none";
+  const identitySourceLabel = {
+    auto: "auto · Arial",
+    taught: "taught",
+    learned: "learned",
+    none: "",
+  }[identityKind];
   const mapStatus = mapAuto
     ? `auto · ${mapNames} names${taughtMaps ? ` · ${taughtMaps} taught` : ""}`
     : taughtMaps
@@ -113,14 +122,15 @@ export function readoutStatus({
       : "No client map table found — locate the MSCW folder, or use Correct manually to teach street/map here.";
   const identityNote =
     !nameUsable || !jobUsable
-      ? identityAuto || identityTaught
+      ? identityKind !== "none"
         ? "Name/job data is ready; draw one box around both lines (job over name) to read them."
         : "Draw one box around both lines (job over name), then freeze; or use Correct manually to teach them here."
-      : identityAuto
-        ? `Name and job are read automatically from Arial (${learning?.identitySize}). Use Correct manually only to fix a misread.`
-        : identityTaught
-          ? "Name and job are using the taught fingerprints. Use Correct manually only to fix a misread."
-          : "No automatic name/job set yet — use Correct manually to teach them here.";
+      : {
+          auto: `Name and job are read automatically from Arial (${learning?.identitySize}). Use Correct manually only to fix a misread.`,
+          taught: "Name and job are read with taught letters. Use Correct manually only to fix a misread.",
+          learned: "Name and job are read with learned letters. Use Correct manually only to fix a misread.",
+          none: "No automatic name/job set yet — use Correct manually to teach them here.",
+        }[identityKind];
 
   const identityBoxes = (nameUsable ? 1 : 0) + (jobUsable ? 1 : 0);
   const digitStatus = (hasBox: boolean, covered: number, source: string) =>
