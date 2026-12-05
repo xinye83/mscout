@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { currentCharacterRun, rateOver } from "./rates.ts";
+import { currentCharacterRun, formatRate, rateOver } from "./rates.ts";
 import type { Sample } from "./types.ts";
 
 function row(t: number, lv: number, exp: number, name?: string): Sample {
@@ -54,4 +54,11 @@ test("EXP lost to a recorded death is not counted against the rate", () => {
   const samples = [row(0, 30, 1000, "Main"), row(60, 30, 1000, "Main"), death, row(180, 30, 1000, "Main")];
   // 100 lost at the death, 100 re-earned: 100 EXP earned over 180 s.
   assert.equal(rateOver(samples, 180), 2000);
+});
+
+test("an idle rate is 0/h and a missing one is a dash", () => {
+  assert.equal(formatRate(0), "0/h");
+  assert.equal(formatRate(0.2), "0/h");
+  assert.equal(formatRate(null), "—/h");
+  assert.equal(formatRate(54_321), "54.3k/h");
 });

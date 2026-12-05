@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   said "name and job not recognised — teach them in Calibration". It now
   says "waiting for MapleStory.exe to start", or that no game window has
   been chosen.
+- **An idle rate reads 0/h.** A rate of zero was shown as "-", which read
+  as missing data. It is now 0/h; "—/h" still means there isn't enough data
+  yet.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates

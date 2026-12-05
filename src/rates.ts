@@ -70,14 +70,16 @@ export function etaSeconds(sample: Sample, ratePerHour: number | null): number |
   return (remaining / ratePerHour) * 3600;
 }
 
+/**
+ * "54.3k/h". No rate yet (`null`) is "—/h"; a rate of zero, as when idle, is
+ * "0/h": nothing earned is a value, not missing data.
+ */
 export function formatRate(ratePerHour: number | null): string {
-  if (ratePerHour === null) return "-";
+  if (ratePerHour === null) return "—/h";
   const abs = Math.abs(ratePerHour);
   if (abs >= 1_000_000) return `${(ratePerHour / 1_000_000).toFixed(2)}M/h`;
   if (abs >= 1_000) return `${(ratePerHour / 1_000).toFixed(1)}k/h`;
-  const rounded = Math.round(ratePerHour);
-  if (rounded === 0) return "-";
-  return `${rounded}/h`;
+  return `${Math.round(ratePerHour)}/h`;
 }
 
 export function formatDuration(seconds: number | null): string {
