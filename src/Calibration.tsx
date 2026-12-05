@@ -57,7 +57,9 @@ export default function Calibration() {
     job: null,
   });
   // Which readout a new drag draws.
-  const [active, setActive] = useState<Readout>("exp");
+  // The readout the player picked to draw; until they pick one, the first
+  // open section is the one the hint and the drag refer to.
+  const [chosen, setActive] = useState<Readout | null>(null);
   // A readout that is fully set up folds away; this re-opens one on demand.
   const [expanded, setExpanded] = useState<Partial<Record<Readout, boolean>>>({});
   // Manual correction controls are hidden when the automatic source is ready.
@@ -733,6 +735,8 @@ export default function Calibration() {
     probe,
     probeProvenance,
   });
+  const active: Readout =
+    chosen ?? READOUTS.find((readout) => readout.key !== "map" && showBody(readout.key))?.key ?? "exp";
   const toggleManual = (key: Readout) =>
     setManual((current) => ({ ...current, [key]: !showManual(key) }));
 

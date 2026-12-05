@@ -23,6 +23,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   "taught" while its note said nothing was set up and the taught override
   showed "— / —". Both now come from one check, and the override line shows
   only when there is one.
+- **Calibration's hint names the box you are on.** With the Name / Job
+  section open, the hint under the frame said to draw the EXP box. Until you
+  pick one, the hint and the drag now follow the first open section.
 - **No more rate spikes after the app was closed.** EXP gained while
   MScout wasn't recording (closed, or a long load) was counted against the
   recorded time around it, so History's graph showed a 1.2M/h spike. Rates
