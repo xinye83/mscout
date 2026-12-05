@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-05
+
 ### Fixed
 - **A long EXP number is no longer cut off.** The EXP box used to end where a
   15-character readout ends, so a larger number (`1,234,567[12.34%]`) was
@@ -71,17 +73,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   ignored rather than refused.
 - **Delete a character's history.** The bottom of the History window has a
   *Delete history* section for the character shown, apart from the everyday
-  controls and with a confirmation step. It
-  removes every row recorded under that name on every date, for a misread
-  name or a character you no longer want listed.
+  controls and with a confirmation step. It removes every row recorded under
+  that name on every date, for a misread name or a character you no longer
+  want listed.
 - **Hover the graphs for details.** The History chart shows the time, the
   rate there, the range's average, the level and EXP and the map under the
   cursor; the overlay's rate graph shows the time, the 5-minute rate, the
   session average and any death, level-up or map change there.
 
 ### Changed
-- **Every window in the overlay's style.** History, Calibration and the
-  game window picker use the overlay's buttons (outlined, 24 px tall,
+- **Every window in the overlay's style.** History and Setup use the
+  overlay's buttons (outlined, 24 px tall,
   sentence-case labels), no text under 11 px, small uppercase section
   labels, and a neutral highlight for the selected filter or toggle; green
   now only means "OK". History's section headings are no longer larger than
@@ -91,8 +93,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   groups its figures under Pace, Time to Lv N (with the EXP left) and
   Session. Text is 11 px or larger and the main figures 16 px; buttons are
   24 px tall with visible outlines; the EXP bar is thicker and its empty part
-  visible. History has its own button; the game window, Calibrate, the
-  collapsed-view fields and the hotkeys moved into a ⋯ menu. The status line
+  visible. It is 340 px wide whether collapsed or expanded, and the graph
+  is taller. History has its own button; the game window (with a Setup
+  button), the collapsed-view fields and the hotkeys moved into a ⋯ menu. The status line
   is a button to the fix. The rate is white (green now only means reading
   OK), "needs setup" has its own blue, map changes within a minute show as
   one marker, and the graph's time axis drops the date.
@@ -103,8 +106,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   such as party-quest stage clears and quest turn-ins, now counts normally,
   and a session's rate can no longer exceed its best 5 minutes. The separate
   "with breaks" rate is gone, since it is now the same number: the overlay
-  shows the session rate in its place, and History lists recorded time with
-  the active time beside it.
+  shows the session rate in its place, and History shows the time played
+  with the active time beside it.
 - **The History graph shows the EXP rate.** It plots the EXP/h at each
   point instead of the EXP gained so far, so slow stretches show as dips rather
   than a flatter slope. Each point covers the last 5 minutes on the 1-day
@@ -677,7 +680,8 @@ First release. Read-only: it observes the screen and never interacts with the ga
 - **Docs.** Setup guide, behavioral spec, roadmap, decision log, data formats, dev notes.
 - **Tests.** Rust unit tests for the EXP table, glyph segmentation and matching, thresholding, settings/profile round-trips and window enumeration, plus `#[ignore]`d diagnostics for live capture.
 
-[Unreleased]: https://github.com/xinye83/mscout/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/xinye83/mscout/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/xinye83/mscout/releases/tag/v0.12.0
 [0.11.0]: https://github.com/xinye83/mscout/releases/tag/v0.11.0
 [0.10.0]: https://github.com/xinye83/mscout/releases/tag/v0.10.0
 [0.9.0]: https://github.com/xinye83/mscout/releases/tag/v0.9.0
