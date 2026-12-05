@@ -242,10 +242,20 @@ body,
    clicks while hovered, so its buttons have to be easy to hit. */
 .panel .ghost {
   min-height: 24px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 14px;
+  font-size: 11px;
+  background: transparent;
   border-color: rgba(148, 163, 184, 0.5);
   border-radius: 6px;
+}
+
+/* Outline-only buttons still need a hover state. */
+.panel .ghost:hover {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.panel .ghost.on {
+  background: rgba(74, 222, 128, 0.14);
 }
 
 .row.buttons {
