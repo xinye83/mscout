@@ -528,7 +528,7 @@ export default function App() {
             points={rateData}
             average={derived?.sessionRate ?? null}
             markers={markers}
-            height={70}
+            height={120}
           />
         </div>
       )}

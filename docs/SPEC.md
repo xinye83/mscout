@@ -217,7 +217,7 @@ cursor is over it, or by hotkey.
   session with its best 5 minutes, level per hour, kills. **Time to Lv N**,
   with the EXP left: at the 5-minute pace (with its range) and at the session
   pace. **Session**: length and active time, EXP, levels, deaths and EXP
-  lost. Then a 70 px graph of the 5-minute rate over the last hour with the
+  lost. Then a 120 px graph of the 5-minute rate over the last hour with the
   session rate dashed and markers for deaths, level-ups and map changes (map
   changes within a minute merge into one).
 - ⋯ opens the game window choice, Calibrate, the fields shown when

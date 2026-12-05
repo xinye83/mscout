@@ -96,8 +96,8 @@ export default function RateChart({ points, average, markers, height = 110 }: Pr
               new Date(v * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
             ),
         },
-        // At 70 px tall uPlot's own ticks leave only "0": draw 0 and the
-        // largest round value (1, 2 or 5 × 10^n) under the top.
+        // A short graph has room for few ticks: draw 0 and the largest round
+        // value (1, 2 or 5 × 10^n) under the top.
         {
           ...axis,
           size: 44,
