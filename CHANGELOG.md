@@ -55,6 +55,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   taller than the window and the bottom was cut off; it now has a scroll bar.
 
 ### Added
+- **No setup on first run.** MScout attaches to a running MapleStory by
+  itself and finds the game folder from the game's own executable, so digits
+  and map names load without choosing a window or browsing for the MSCW
+  folder. Detaching on purpose turns the automatic attach off until you
+  choose a window again.
 - **The EXP bar checks the readout.** The bar's fill is measured under the
   readout and a read whose percentage disagrees with it by more than about
   three pixels is refused, so a misread percentage that happens to fit the EXP

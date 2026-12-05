@@ -766,9 +766,15 @@ fn run<R: Runtime>(app: AppHandle<R>) {
         std::thread::sleep(Duration::from_secs(1));
 
         let target_state = app.state::<window_target::TargetState>();
+        // First run, or the game window was never chosen: attach to the game
+        // by itself, and find its folder from the game's own executable.
+        window_target::auto_attach(&app, &target_state);
         let selector = target_state.selector();
         let target_status = window_target::status_for(&selector);
         window_target::publish_status(&app, &target_state, target_status.clone());
+        if let Some(pid) = target_status.pid {
+            window_target::auto_find_client(pid);
+        }
 
         // Notice a drag before anchoring, so the panel the player just moved is not
         // snapped back on this tick. This runs whether or not a target is attached:

@@ -91,11 +91,12 @@ fn window_title(hwnd: HWND) -> String {
     }
 }
 
-fn process_name(pid: u32) -> String {
+/// The full path of a process's executable, when Windows will say.
+fn process_path(pid: u32) -> Option<String> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if handle.is_null() {
-            return String::new();
+            return None;
         }
 
         let mut buffer = vec![0u16; MAX_PROCESS_PATH];
@@ -104,16 +105,80 @@ fn process_name(pid: u32) -> String {
             QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buffer.as_mut_ptr(), &mut size);
         let _ = CloseHandle(handle);
 
-        if ok == 0 || size == 0 {
-            return String::new();
-        }
-
-        let path = String::from_utf16_lossy(&buffer[..size as usize]);
-        path.rsplit(['\\', '/'])
-            .next()
-            .unwrap_or(path.as_str())
-            .to_string()
+        (ok != 0 && size != 0).then(|| String::from_utf16_lossy(&buffer[..size as usize]))
     }
+}
+
+fn process_name(pid: u32) -> String {
+    let Some(path) = process_path(pid) else {
+        return String::new();
+    };
+    path.rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(path.as_str())
+        .to_string()
+}
+
+/// The game's process, matched without regard to case.
+const GAME_PROCESS: &str = "MapleStory.exe";
+
+/// Attach to the game by itself: when no window has been chosen, the player
+/// hasn't detached on purpose, and a MapleStory.exe window is open (the
+/// largest, if several). Returns whether it attached.
+pub(crate) fn auto_attach<R: Runtime>(app: &AppHandle<R>, state: &TargetState) -> bool {
+    if state.selector().is_some() || crate::settings::target_detached() {
+        return false;
+    }
+    let Some(game) = enumerate_windows()
+        .into_iter()
+        .filter(|window| window.process.eq_ignore_ascii_case(GAME_PROCESS))
+        .max_by_key(|window| i64::from(window.client.w) * i64::from(window.client.h))
+    else {
+        return false;
+    };
+    let selector = WindowSelector {
+        title: game.title.clone(),
+        process: game.process.clone(),
+    };
+    if crate::settings::save_target(Some(&selector)).is_err() {
+        return false;
+    }
+    *lock(&state.selector) = Some(selector.clone());
+    crate::calibration::log(&format!(
+        "attached to {} ({}) automatically",
+        game.process, game.title
+    ));
+    publish_status(app, state, found_status(selector, game));
+    true
+}
+
+/// The game folder MScout reads digits and map names from, found from the
+/// running game's executable: the nearest folder at or above it that holds
+/// the client data. Saved only when no folder has been chosen.
+pub(crate) fn auto_find_client(pid: u32) {
+    if crate::settings::mscw_dir().is_some() {
+        return;
+    }
+    let Some(exe) = process_path(pid) else {
+        return;
+    };
+    let Some(dir) = client_dir_for(std::path::Path::new(&exe)) else {
+        return;
+    };
+    let dir = dir.to_string_lossy().to_string();
+    if crate::settings::save_mscw_dir(Some(&dir)).is_ok() {
+        crate::calibration::log(&format!("found the game folder at {dir}"));
+    }
+}
+
+/// The nearest folder at or above `exe`'s (three levels up at most) that holds
+/// the client data, as `canvas_wz` looks for it.
+fn client_dir_for(exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    exe.ancestors()
+        .skip(1)
+        .take(4)
+        .find(|dir| crate::game_font::canvas_wz(dir).is_some())
+        .map(std::path::Path::to_path_buf)
 }
 
 fn inspect(hwnd: HWND, own_pid: u32) -> Option<WindowInfo> {
@@ -413,6 +478,35 @@ fn open_target_picker_on_main<R: Runtime>(app: &AppHandle<R>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_game_folder_is_the_nearest_one_holding_the_client_data() {
+        let root = std::env::temp_dir().join(format!("mscout-client-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let mscw = root.join("MapleStory").join("MSCW");
+        let canvas = mscw.join("Data/UI/_Canvas");
+        std::fs::create_dir_all(&canvas).expect("dirs");
+        std::fs::write(canvas.join("_Canvas_000.wz"), b"").expect("file");
+        let bin = mscw.join("bin");
+        std::fs::create_dir_all(&bin).expect("bin");
+
+        // The exe beside the data, one folder below it, or in the parent that
+        // holds MSCW/ all resolve; a folder with no data does not.
+        assert_eq!(
+            client_dir_for(&mscw.join("MapleStory.exe")),
+            Some(mscw.clone())
+        );
+        assert_eq!(
+            client_dir_for(&bin.join("MapleStory.exe")),
+            Some(mscw.clone())
+        );
+        assert_eq!(
+            client_dir_for(&root.join("MapleStory").join("MapleStory.exe")),
+            Some(root.join("MapleStory"))
+        );
+        assert_eq!(client_dir_for(&root.join("Other").join("game.exe")), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn enumerates_visible_windows() {

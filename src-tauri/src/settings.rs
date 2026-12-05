@@ -222,6 +222,9 @@ pub fn load_target() -> Option<WindowSelector> {
     serde_json::from_value(value.get("targetWindow")?.clone()).ok()
 }
 
+/// Save the game window. Clearing it also records that the player detached on
+/// purpose, so MScout doesn't attach itself again ([`target_detached`]);
+/// choosing a window lifts that.
 pub fn save_target(selector: Option<&WindowSelector>) -> Result<(), String> {
     let selector = selector.cloned();
     update(move |object| match selector {
@@ -229,11 +232,22 @@ pub fn save_target(selector: Option<&WindowSelector>) -> Result<(), String> {
             if let Ok(value) = serde_json::to_value(&selector) {
                 object.insert("targetWindow".into(), value);
             }
+            object.remove("targetDetached");
         }
         None => {
             object.remove("targetWindow");
+            object.insert("targetDetached".into(), Value::Bool(true));
         }
     })
+}
+
+/// Whether the player detached from the game window themselves. Automatic
+/// attaching waits until they choose a window again.
+pub fn target_detached() -> bool {
+    read_raw()
+        .get("targetDetached")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
 }
 
 /// Where the player last dragged the overlay, in physical pixels.
