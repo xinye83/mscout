@@ -992,7 +992,7 @@ export default function Calibration() {
                               onChange={(event) => setTyped(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview}
                               onClick={() => void learn()}
                             >
@@ -1038,7 +1038,7 @@ export default function Calibration() {
                               onChange={(event) => setTypedLevel(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview}
                               onClick={() => void learnLevel()}
                             >
@@ -1089,7 +1089,7 @@ export default function Calibration() {
                               onChange={(event) => setStreetName(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview || !streetUsable}
                               onClick={() => void teachStreet()}
                             >
@@ -1102,7 +1102,7 @@ export default function Calibration() {
                               onChange={(event) => setMapName(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview}
                               onClick={() => void teach()}
                             >
@@ -1144,7 +1144,7 @@ export default function Calibration() {
                               onChange={(event) => setNameLabel(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview || !nameUsable}
                               onClick={() => void teachIdentity("name")}
                             >
@@ -1157,7 +1157,7 @@ export default function Calibration() {
                               onChange={(event) => setJobLabel(event.target.value)}
                             />
                             <button
-                              className="ghost on"
+                              className="ghost"
                               disabled={!preview || !jobUsable}
                               onClick={() => void teachIdentity("job")}
                             >

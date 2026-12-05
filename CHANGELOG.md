@@ -71,6 +71,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   session average and any death, level-up or map change there.
 
 ### Changed
+- **Every window in the overlay's style.** History, Calibration and the
+  game window picker use the overlay's buttons (outlined, 24 px tall,
+  sentence-case labels), no text under 11 px, small uppercase section
+  labels, and a neutral highlight for the selected filter or toggle; green
+  now only means "OK". History's section headings are no longer larger than
+  its title, and its summary wraps in a narrow window.
 - **A clearer overlay.** Every figure is labelled and none appears twice:
   the ETA says "to Lv 41" (or "paused" while idle), and the expanded view
   groups its figures under Pace, Time to Lv N (with the EXP left) and

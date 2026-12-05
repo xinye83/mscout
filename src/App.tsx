@@ -23,11 +23,11 @@ const MAX_SAMPLES = 21_600;
 /** The extra figures the collapsed overlay can show, picked in the expanded view. */
 const FIELDS = {
   pct: "%/h",
-  session: "session",
+  session: "Session",
   // Stored as "breaks" since the with-breaks rate it replaced, so a saved
   // choice carries over.
-  breaks: "session rate",
-  kills: "kills",
+  breaks: "Session rate",
+  kills: "Kills",
 } as const;
 type Field = keyof typeof FIELDS;
 const FIELDS_KEY = "mscout.overlayFields";

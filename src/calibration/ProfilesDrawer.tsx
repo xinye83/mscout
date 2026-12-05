@@ -149,10 +149,10 @@ export default function ProfilesDrawer({
                   disabled={busyKey === profile.key}
                   onClick={() => void clear(profile)}
                 >
-                  {busyKey === profile.key ? "removing…" : "delete"}
+                  {busyKey === profile.key ? "Removing…" : "Delete"}
                 </button>
                 <button className="ghost" onClick={() => setConfirmKey(null)}>
-                  cancel
+                  Cancel
                 </button>
               </span>
             ) : (
@@ -160,7 +160,7 @@ export default function ProfilesDrawer({
                 className="ghost"
                 onClick={() => setConfirmKey(profile.key)}
               >
-                clear
+                Clear
               </button>
             )}
           </div>

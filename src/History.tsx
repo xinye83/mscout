@@ -10,7 +10,7 @@ const RANGES = [
   { label: "1 day", days: 1 },
   { label: "7 days", days: 7 },
   { label: "30 days", days: 30 },
-  { label: "all", days: 0 },
+  { label: "All", days: 0 },
 ];
 
 /**
@@ -301,7 +301,7 @@ export default function History() {
         </div>
         <div className="presets">
           <button className="ghost" onClick={() => void repair()}>
-            repair history
+            Repair history
           </button>
           {RANGES.map((range) => (
             <button
@@ -445,10 +445,10 @@ export default function History() {
 
           <div className="presets exports">
             <button className="ghost" onClick={() => void exportSessions()}>
-              export sessions (CSV)
+              Export sessions (CSV)
             </button>
             <button className="ghost" onClick={() => void exportMinutes()}>
-              export minutes (CSV)
+              Export minutes (CSV)
             </button>
           </div>
         </>
@@ -466,16 +466,16 @@ export default function History() {
             <div className="presets">
               <span className="small">Delete all of {shown}'s history?</span>
               <button className="ghost danger" onClick={() => void deleteShown()}>
-                yes, delete
+                Yes, delete
               </button>
               <button className="ghost" onClick={() => setConfirming(false)}>
-                cancel
+                Cancel
               </button>
             </div>
           ) : shown !== null ? (
             <div className="presets">
               <button className="ghost danger" onClick={() => setConfirming(true)}>
-                delete {shown}'s history…
+                Delete {shown}'s history…
               </button>
             </div>
           ) : null}

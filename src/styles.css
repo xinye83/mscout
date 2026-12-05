@@ -138,7 +138,7 @@ body,
 
 .chip,
 .demo {
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   padding: 1px 4px;
@@ -240,23 +240,7 @@ body,
 
 /* 24 px targets (WCAG 2.2) with outlines that show: the panel only takes
    clicks while hovered, so its buttons have to be easy to hit. */
-.panel .ghost {
-  min-height: 24px;
-  padding: 0 14px;
-  font-size: 11px;
-  background: transparent;
-  border-color: rgba(148, 163, 184, 0.5);
-  border-radius: 6px;
-}
 
-/* Outline-only buttons still need a hover state. */
-.panel .ghost:hover {
-  background: rgba(148, 163, 184, 0.14);
-}
-
-.panel .ghost.on {
-  background: rgba(74, 222, 128, 0.14);
-}
 
 .row.buttons {
   gap: 6px;
@@ -334,7 +318,7 @@ button.status-btn:hover {
 .sub {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
   padding-top: 2px;
 }
@@ -343,17 +327,24 @@ button.status-btn:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
 }
 
+/* One button style in every window, as on the overlay: an outline, 24 px
+   tall, an 11 px sentence-case label with room on both sides. */
 .ghost {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 4px;
-  font-size: 10px;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 14px;
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -363,7 +354,7 @@ button.status-btn:hover {
 }
 
 .ghost:hover {
-  background: rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.14);
 }
 
 .chart {
@@ -412,7 +403,7 @@ body.page-body #root {
 
 .page-head h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -428,11 +419,21 @@ p.muted {
 }
 
 p.muted:not(.small) {
-  font-size: 11px;
+  font-size: 12px;
+}
+
+/* Section labels, as on the overlay: small, uppercase, quiet. */
+.page h2 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #94a3b8;
 }
 
 .small {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .presets {
@@ -440,15 +441,17 @@ p.muted:not(.small) {
   gap: 6px;
 }
 
+/* Selected (a filter, a toggle): a neutral fill. Green stays for "OK". */
 .ghost.on {
-  background: rgba(74, 222, 128, 0.18);
-  border-color: rgba(74, 222, 128, 0.5);
-  color: #d1fae5;
+  background: rgba(226, 232, 240, 0.14);
+  border-color: rgba(226, 232, 240, 0.6);
+  color: #f8fafc;
 }
 
 .summary {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 12px 28px;
   padding: 10px 14px;
   border-radius: 8px;
   background: rgba(148, 163, 184, 0.08);
@@ -462,13 +465,13 @@ p.muted:not(.small) {
 }
 
 .summary .k {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #f8fafc;
 }
 
 .summary .l {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   color: #94a3b8;
@@ -545,7 +548,7 @@ p.muted:not(.small) {
 }
 
 .win-proc {
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
 }
 
@@ -565,7 +568,7 @@ p.muted:not(.small) {
 }
 
 .state {
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   padding: 1px 4px;
@@ -575,7 +578,7 @@ p.muted:not(.small) {
 }
 
 .status-reason {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   white-space: normal;
 }
@@ -753,7 +756,7 @@ p.muted:not(.small) {
 
 .readout-caret {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .readout-name {
@@ -763,7 +766,7 @@ p.muted:not(.small) {
 
 .readout-status {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
   text-align: right;
 }
@@ -873,7 +876,7 @@ button:disabled {
   background: rgba(2, 6, 23, 0.6);
   border: 1px solid rgba(148, 163, 184, 0.25);
   color: #cbd5e1;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -933,7 +936,7 @@ button:disabled {
 }
 
 .tag {
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   padding: 1px 4px;
@@ -1030,9 +1033,7 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-.foot.fields .ghost.on {
-  color: #4ade80;
-}
+
 
 /* History: sessions and per-map tables. */
 .history-table {

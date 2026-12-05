@@ -56,10 +56,10 @@ export default function ExpChart({ samples, window: span, average, height = 150 
   useEffect(() => {
     if (!host.current) return;
     const axis = {
-      stroke: "#64748b",
+      stroke: "#94a3b8",
       grid: { stroke: "rgba(100,116,139,0.15)" },
       ticks: { stroke: "rgba(100,116,139,0.25)" },
-      font: "10px Segoe UI",
+      font: "11px Segoe UI",
     };
 
     const options: uPlot.Options = {
